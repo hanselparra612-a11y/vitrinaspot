@@ -9,6 +9,43 @@ function getTelegramLink(telegram, message) {
 window.getTelegramLink = getTelegramLink;
 function triggerOpenUploadModal() {
   document.getElementById('user-dropdown-menu')?.classList.remove('show');
+
+  // 🛡️ REGLA ESTRICTA SPOT VITRINA: Nadie puede subir spots sin tener su tienda creada primero
+  if (!state.currentStore) {
+    const urlParams = new URLSearchParams(window.location.search);
+    const isGuest = urlParams.get('guest') === '1' || !urlParams.get('uid') || urlParams.get('uid') === 'guest';
+    const isEmbedded = urlParams.get('embedded') === '1';
+
+    if (isGuest) {
+      showToast('⚠️ Para publicar spots comerciales debes primero crear tu cuenta gratis en Spot Play.', 'info');
+      if (isEmbedded && window.parent) {
+        try {
+          window.parent.postMessage({ type: 'SPOTPLAY_NAVIGATE_AUTH', mode: 'register' }, '*');
+        } catch (e) {}
+      } else {
+        const authModal = document.getElementById('modal-auth') || document.getElementById('modal-store-auth');
+        if (authModal) authModal.style.display = 'flex';
+      }
+      return;
+    }
+
+    // Usuario autenticado en Spot Play pero aún sin activar su tienda en Vitrina:
+    const ssoModal = document.getElementById('modal-sso-activate-store');
+    if (ssoModal) {
+      showToast('🏪 Primero activa tu Vitrina Comercial con tu WhatsApp para recibir pedidos directos.', 'info');
+      ssoModal.style.display = 'flex';
+      return;
+    }
+
+    const authModal = document.getElementById('modal-auth') || document.getElementById('modal-store-auth');
+    if (authModal) {
+      showToast('🏪 Primero crea o inicia sesión en tu tienda para publicar spots.', 'info');
+      authModal.style.display = 'flex';
+      return;
+    }
+    return;
+  }
+
   const uploadModal = document.getElementById('modal-upload');
   if (!uploadModal) return;
   const nameInput = document.getElementById('upload-store-name');
@@ -5823,53 +5860,9 @@ function setupEventListeners() {
     document.getElementById('btn-dropdown-upload-spot')
   ];
   openUploadBtns.forEach(b => {
-    b?.addEventListener('click', () => {
-      // Pre-llenar datos de tienda si existen, o dejar limpios para nuevo comercio
-      const nameInput = document.getElementById('upload-store-name');
-      const waInput = document.getElementById('upload-whatsapp');
-      const tgInput = document.getElementById('upload-telegram');
-      if (state.currentStore) {
-        if (nameInput) nameInput.value = state.currentStore.name;
-        if (tgInput) tgInput.value = state.currentStore.telegram || '';
-        const profileFullWa = state.currentStore.whatsapp || '';
-    const profileCCSelect = document.getElementById('edit-store-country-code');
-    if (profileCCSelect) {
-      if (profileFullWa.startsWith('+1')) {
-        profileCCSelect.value = '+1';
-        if (waInput) waInput.value = profileFullWa.replace('+1', '').replace(/[^0-9]/g, '');
-      } else if (profileFullWa.startsWith('+57')) {
-        profileCCSelect.value = '+57';
-        if (waInput) waInput.value = profileFullWa.replace('+57', '').replace(/[^0-9]/g, '');
-      } else {
-        const m = profileFullWa.match(/^\+(\d{1,4})/);
-        if (m) {
-          profileCCSelect.value = '+' + m[1];
-          if (waInput) waInput.value = profileFullWa.replace('+' + m[1], '').replace(/[^0-9]/g, '');
-        } else {
-          if (waInput) waInput.value = profileFullWa.replace(/[^0-9]/g, '');
-        }
-      }
-    } else if (waInput) {
-      waInput.value = profileFullWa.replace(/[^0-9]/g, '');
-    }
-      } else {
-        if (nameInput) nameInput.value = '';
-        if (waInput) waInput.value = '';
-        if (tgInput) tgInput.value = '';
-      }
-      refreshUploadMembershipUI();
-      renderDynamicPlansUI();
-      const freeQuota = Number(state.pricing?.free_spots_quota) || 5;
-      const storeCount = state.currentStore && state.videos 
-        ? state.videos.filter(v => v.storeId === state.currentStore.id).length 
-        : 0;
-      const isMemActive = Boolean(
-        state.currentStore &&
-        state.currentStore.hasMembership &&
-        (!state.currentStore.membershipExpiresAt || new Date(state.currentStore.membershipExpiresAt) > new Date())
-      );
-      updatePlanSelection('photos_5');
-      uploadModal.style.display = 'flex';
+    b?.addEventListener('click', (e) => {
+      e.preventDefault();
+      triggerOpenUploadModal();
     });
   });
 
@@ -6420,6 +6413,12 @@ function setupEventListeners() {
 
   async function processUpload() {
     if (isUploadingVideo) return;
+
+    // 🛡️ REGLA ESTRICTA SPOT VITRINA: Solo tiendas registradas pueden publicar spots
+    if (!state.currentStore) {
+      triggerOpenUploadModal();
+      return;
+    }
 
     const coverFile = coverInput?.files;
     if (!coverFile || coverFile.length === 0) {
@@ -9377,6 +9376,11 @@ function setupSpotPlayUploadModal() {
   const btnChangeVideo = document.getElementById('btn-change-spotplay-video');
 
   const openModal = () => {
+    // 🛡️ REGLA ESTRICTA SPOT VITRINA: Nadie puede subir spots sin tener su tienda creada primero
+    if (!state.currentStore) {
+      triggerOpenUploadModal();
+      return;
+    }
     if (modal) modal.style.display = 'flex';
     // Si hay tienda activa, pre-llenar sus datos
     if (state.currentStore) {
