@@ -1125,10 +1125,16 @@ function buildSingleProductCardHTML(video, idx) {
   if (waClean.length === 10 && !waClean.startsWith('57')) {
     waClean = '57' + waClean;
   }
-  const videoDirectUrl = getPublicShareUrl('?v=' + video.id);
   const formattedPrice = (video.priceFormatted && video.priceFormatted !== '$0 COP') 
     ? video.priceFormatted 
     : (Number(video.price) > 0 ? ('$' + Number(video.price).toLocaleString('es-CO') + ' COP') : 'Precio a Convenir');
+  const prodPhoto = photos && photos.length > 0 ? photos[0] : '';
+  const orderParams = new URLSearchParams();
+  if (prodPhoto) orderParams.set('t', prodPhoto);
+  if (video.title) orderParams.set('p', video.title);
+  if (formattedPrice) orderParams.set('pr', formattedPrice);
+  if (store.name) orderParams.set('a', store.name);
+  const videoDirectUrl = `https://spotplay-lime.vercel.app/v/${encodeURIComponent(video.id)}?${orderParams.toString()}`;
   const rawWaMsg = `¡Hola ${store.name || ''}! Me interesa este producto visto en la Vitrina:\n\n🛍️ *${video.title}*\n💰 *${formattedPrice}*\n📍 *${video.city || 'Colombia'}*\n\n👉 Enlace: ${videoDirectUrl}`;
   const msg = encodeURIComponent(rawWaMsg);
   const waLink = 'https://wa.me/' + waClean + '?text=' + msg;
