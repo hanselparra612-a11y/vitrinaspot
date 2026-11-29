@@ -158,6 +158,15 @@ async function initApp() {
   handleSharedUrlParams();
   handleSpotPlaySSO();
 
+  // Escuchar logout de tienda desde Spot Play
+  window.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'SPOTPLAY_LOGOUT_STORE') {
+      state.currentStore = null;
+      localStorage.removeItem('vitrina_current_store_id');
+      updateNavStoreUI();
+    }
+  });
+
   // Detección de ruta secreta /admin (soporta /admin, ?admin=1 y #admin)
   if (window.location.pathname.includes('/admin') || window.location.search.includes('admin') || window.location.hash.includes('admin')) {
     openAdminPortal();
@@ -297,7 +306,16 @@ async function handleSpotPlaySSO() {
   const urlParams = new URLSearchParams(window.location.search);
   const isSSO = urlParams.get('sso') === '1';
   const spotPlayUid = urlParams.get('uid');
-  if (!isSSO || !spotPlayUid || spotPlayUid === 'guest') return;
+  const isGuest = urlParams.get('guest') === '1' || spotPlayUid === 'guest' || (!isSSO && urlParams.get('embedded') === '1');
+
+  if (isGuest) {
+    state.currentStore = null;
+    localStorage.removeItem('vitrina_current_store_id');
+    updateNavStoreUI();
+    return;
+  }
+
+  if (!isSSO || !spotPlayUid) return;
 
   const creatorName = urlParams.get('name') || '';
   const creatorAvatar = urlParams.get('avatar') || '';
@@ -539,18 +557,25 @@ async function loadStores() {
       state.stores = await res.json();
       
       // Restaurar tienda previamente iniciada en este navegador específico (si existe)
-      const savedStoreId = localStorage.getItem('vitrina_current_store_id');
-      if (savedStoreId) {
-        const found = state.stores.find(s => s.id === savedStoreId);
-        if (found) {
-          state.currentStore = found;
-        } else {
-          state.currentStore = null;
-          localStorage.removeItem('vitrina_current_store_id');
-        }
-      } else {
-        // Usuario nuevo o invitado: NO forzar ninguna tienda ajena
+      const urlParams = new URLSearchParams(window.location.search);
+      const isEmbeddedGuest = urlParams.get('guest') === '1' || urlParams.get('uid') === 'guest' || (!urlParams.get('sso') && urlParams.get('embedded') === '1');
+      if (isEmbeddedGuest) {
         state.currentStore = null;
+        localStorage.removeItem('vitrina_current_store_id');
+      } else {
+        const savedStoreId = localStorage.getItem('vitrina_current_store_id');
+        if (savedStoreId) {
+          const found = state.stores.find(s => s.id === savedStoreId);
+          if (found) {
+            state.currentStore = found;
+          } else {
+            state.currentStore = null;
+            localStorage.removeItem('vitrina_current_store_id');
+          }
+        } else {
+          // Usuario nuevo o invitado: NO forzar ninguna tienda ajena
+          state.currentStore = null;
+        }
       }
       updateNavStoreUI();
       renderStoriesBar();
