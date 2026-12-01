@@ -11330,6 +11330,107 @@ body.spotplay-active #spotplay-top-bar {
   box-sizing: border-box;
 }
 
+/* =========================================================
+   EDITOR DE SPOTS (#modal-edit-product): 100% VERTICAL PURO
+   ========================================================= */
+#modal-edit-product.modal-overlay {
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+#modal-edit-product .modal-dialog {
+  max-width: 460px !important;
+  width: 100% !important;
+  max-height: 88dvh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  border-radius: 18px;
+  background: #0d1117;
+  border: 1px solid rgba(255, 184, 0, 0.25);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.92);
+}
+
+#modal-edit-product .modal-header {
+  flex-shrink: 0;
+}
+
+#modal-edit-product .modal-body {
+  padding: 16px 18px 20px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+#modal-edit-product .form-row {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+  width: 100% !important;
+}
+
+#modal-edit-product .form-group {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin-bottom: 0 !important;
+  box-sizing: border-box !important;
+}
+
+#modal-edit-product input,
+#modal-edit-product select,
+#modal-edit-product textarea {
+  width: 100%;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  text-overflow: ellipsis;
+}
+
+#modal-edit-product .edit-photos-vertical-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  overflow: visible !important;
+  padding: 4px 0 !important;
+}
+
+@media (max-width: 380px) {
+  #modal-edit-product .edit-photos-vertical-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+#modal-edit-product .edit-photo-card,
+#modal-edit-product .edit-photo-add-slot {
+  width: 100% !important;
+  height: 92px !important;
+  min-width: 0 !important;
+}
+
+#modal-edit-product .edit-photo-card img {
+  width: 100% !important;
+  height: 66px !important;
+  object-fit: contain !important;
+  background: #090c12;
+}
+
+#modal-edit-product .edit-prod-vertical-footer {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  margin-top: 8px !important;
+  width: 100% !important;
+}
+
 .coverage-buttons-group,
 .delivery-pills-group {
   width: 100%;

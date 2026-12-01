@@ -46,7 +46,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=30.6">
+  <link rel="stylesheet" href="css/style.css?v=30.7">
   <style>
     /* Nivelación milimétrica cuando está incrustada en Spot Play */
     .in-spotplay-iframe .navbar,
@@ -2071,8 +2071,8 @@
           </div>
         </div>
 
-        <!-- GESTOR VISUAL DE FOTOS DEL SPOT -->
-        <div class="form-group" style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;">
+        <!-- GESTOR VISUAL DE FOTOS DEL SPOT (CUADRÍCULA VERTICAL COMPACTA SIN SCROLL HORIZONTAL) -->
+        <div class="form-group" style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 12px 14px; margin-bottom: 4px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
             <label style="font-weight: 700; color: #fff; margin: 0; font-size: 0.88rem;">
               <i class="fa-solid fa-images text-spot"></i> Fotos del SPOT (<span id="edit-prod-photos-count">0</span>/7)
@@ -2080,122 +2080,122 @@
             <span style="font-size: 0.72rem; color: var(--spot-gold); font-weight: 700;">7 fotos máx.</span>
           </div>
 
-          <div id="edit-prod-photos-strip" style="display: flex; gap: 10px; align-items: center; overflow-x: auto; padding: 4px 0;">
+          <div id="edit-prod-photos-strip" class="edit-photos-vertical-grid">
             <!-- Miniaturas dinámicas generadas en JS -->
           </div>
 
           <input type="file" id="edit-prod-file-input" accept="image/*" style="display: none;">
           
           <div id="edit-prod-photos-hint" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 8px; line-height: 1.35;">
-            💡 <em>La foto #1 es la portada principal. Puedes borrar fotos tocando la <strong>X</strong> roja o agregar nuevas. Presiona <strong>"Guardar Cambios"</strong> para confirmar y actualizar tu anuncio.</em>
+            💡 <em>La foto #1 es la portada principal. Toca la <strong>X</strong> roja para quitar o <strong>+ Foto</strong> para agregar.</em>
           </div>
         </div>
 
         <div class="form-group">
-          <label>Título del Producto o Servicio *</label>
-          <input type="text" id="edit-prod-title" required placeholder="Ej: Drone Profesional HD">
+          <label><i class="fa-solid fa-box-open text-spot"></i> Título del Producto o Servicio *</label>
+          <input type="text" id="edit-prod-title" required placeholder="Ej: Drone Profesional HD" style="width: 100%;">
         </div>
 
-        <div class="form-row">
-          <div class="form-group flex-1">
-            <label>Precio y Moneda</label>
-            <div style="display: flex; gap: 6px;">
-              <select id="edit-prod-currency" style="width: 95px; flex-shrink: 0; background: #161c28; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; color: #fff; font-weight: 700; font-size: 0.85rem; padding: 8px 4px;">
-                <option value="COP" selected>COP ($)</option>
-                <option value="USD">USD ($)</option>
-              </select>
-              <input type="number" id="edit-prod-price" placeholder="Ej: 75000 o 35" style="flex: 1;">
-            </div>
-          </div>
-          <div class="form-group flex-1">
-            <label>Condiciones de Domicilio / Entrega</label>
-            <input type="text" id="edit-prod-delivery" placeholder="Ej: Domicilio Gratis">
+        <div class="form-group">
+          <label><i class="fa-solid fa-coins text-gold"></i> Precio y Moneda</label>
+          <div style="display: flex; gap: 8px; align-items: center; width: 100%;">
+            <select id="edit-prod-currency" style="width: 105px; flex-shrink: 0; background: #161c28; border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; color: #fff; font-weight: 700; font-size: 0.88rem; padding: 10px 6px;">
+              <option value="COP" selected>COP ($)</option>
+              <option value="USD">USD ($)</option>
+            </select>
+            <input type="number" id="edit-prod-price" placeholder="Ej: 75000 o 35" style="flex: 1; min-width: 0;">
           </div>
         </div>
 
-        <div class="form-row">
-          <div class="form-group flex-1">
-            <label><i class="fa-solid fa-earth-americas text-gold"></i> Ubicación o Cobertura del Producto *</label>
-            <select id="edit-prod-city">
-              <optgroup label="🌍 Cobertura Global (Sin Fronteras)">
-                <option value="Global">🌍 Cobertura Global (Todo el Mundo / Envíos Internacionales)</option>
-                <option value="Servicios Digitales">⚡ Servicios Digitales & Remotos</option>
-              </optgroup>
-              <optgroup label="🇺🇸 Estados Unidos">
-                <option value="Todo Estados Unidos">🇺🇸 Todo Estados Unidos (Envíos USA)</option>
-                <option value="Miami & Florida">Miami & Florida (USA)</option>
-                <option value="New York">New York & New Jersey (USA)</option>
-                <option value="California">🎬 Los Ángeles & California (USA)</option>
-                <option value="Texas">Texas & Houston (USA)</option>
-                <option value="Orlando">Orlando & Florida Central (USA)</option>
-              </optgroup>
-              <optgroup label="🇨🇴 Colombia">
-                <option value="Toda Colombia">🇨🇴 Envíos a Toda Colombia</option>
-                <option value="Bogotá" selected>Bogotá D.C.</option>
-                <option value="Medellín">Medellín & Antioquia</option>
-                <option value="Cali">Cali & Valle</option>
-                <option value="Popayán">Popayán (Cauca)</option>
-                <option value="Barranquilla">Barranquilla & Costa</option>
-                <option value="Bucaramanga">Bucaramanga & Santanderes</option>
-                <option value="Eje Cafetero">Eje Cafetero</option>
-                <option value="Cartagena">Cartagena</option>
-                <option value="Meta & Llanos">Meta & Llanos Orientales</option>
-                <option value="Amazonas & Leticia">Amazonas & Leticia</option>
-              </optgroup>
-            </select>
-          </div>
-          <div class="form-group flex-1">
-            <label>Categoría</label>
-            <select id="edit-prod-category">
-              <option value="Comida & Domicilios">🍔 Comida & Domicilios (Restaurantes, Postres, Bebidas)</option>
-              <option value="Ropa de Mujer">👗 Ropa de Mujer (Vestidos, Blusas, Pantalones)</option>
-              <option value="Ropa de Hombre">👔 Ropa de Hombre (Camisas, Chaquetas, Jeans)</option>
-              <option value="Ropa para Niños & Bebés">👶 Ropa para Niños & Bebés</option>
-              <option value="Bebés & Maternidad">🍼 Bebés & Maternidad (Coches, Cunas, Accesorios)</option>
-              <option value="Electrónica & Tecnología">📱 Electrónica & Tecnología (Celulares, Computadores, Audio)</option>
-              <option value="Electrodomésticos">🔌 Electrodomésticos (Neveras, Lavadoras, Cocina)</option>
-              <option value="Muebles">🛋️ Muebles (Salas, Comedores, Camas, Clósets)</option>
-              <option value="Hogar & Cocina">🍳 Hogar & Cocina (Menaje, Decoración, Utensilios)</option>
-              <option value="Patio & Jardín">🌿 Patio & Jardín (Plantas, Viveros, Exteriores)</option>
-              <option value="Salud & Belleza">💄 Salud & Belleza (Cuidado Facial, Peluquería, Bienestar)</option>
-              <option value="Joyas, Relojes & Accesorios">⌚ Joyas, Relojes & Accesorios</option>
-              <option value="Equipaje & Bolsos">🎒 Equipaje & Bolsos (Morrales, Maletas, Carteras)</option>
-              <option value="Vehículos & Motos">🚗 Vehículos & Motos (Carros, Motos, Camionetas)</option>
-              <option value="Autopartes & Repuestos">⚙️ Autopartes & Repuestos (Llantas, Lujos, Mecánica)</option>
-              <option value="Artículos Deportivos">⚽ Artículos Deportivos (Bicicletas, Fitness, Gimnasio)</option>
-              <option value="Productos para Mascotas">🐾 Productos para Mascotas (Alimento, Camas, Accesorios)</option>
-              <option value="Juguetes & Juegos">🧸 Juguetes & Juegos (Videojuegos, Didácticos, Mesa)</option>
-              <option value="Alquileres & Arriendos">🔑 Alquileres & Arriendos (Apartamentos, Habitaciones, Locales)</option>
-              <option value="Propiedades en Venta">🏢 Propiedades en Venta (Casas, Apartamentos, Lotes, Fincas)</option>
-              <option value="Remodelaciones & Oficios">🧱 Remodelaciones & Oficios (Pintura, Drywall, Plomería, Talleres)</option>
-              <option value="Acarreos & Mudanzas">🚚 Acarreos & Mudanzas (Fletes, Trasteos, Carga)</option>
-              <option value="Empleo & Vacantes">📢 Empleo & Vacantes (Ofertas Laborales, Contratación)</option>
-              <option value="Busco Empleo / Se Ofrece">💼 Busco Empleo / Se Ofrece (Profesiones, Técnicos, Ayudantes)</option>
-              <option value="Instrumentos Musicales">🎸 Instrumentos Musicales (Guitarras, Teclados, Sonido)</option>
-              <option value="Arte & Manualidades">🎨 Arte & Manualidades (Pinturas, Esculturas, Tejidos)</option>
-              <option value="Antigüedades & Colección">🏺 Antigüedades & Colección (Monedas, Vinilos, Reliquias)</option>
-              <option value="Libros, Películas & Música">📚 Libros, Películas & Música</option>
-              <option value="Venta de Garaje">🏷️ Venta de Garaje (Segunda mano, Liquidación)</option>
-              <option value="Varios">📦 Varios (Otros productos y servicios)</option>
-            </select>
-          </div>
+        <div class="form-group">
+          <label><i class="fa-solid fa-truck-fast text-gold"></i> Condiciones de Domicilio / Entrega</label>
+          <input type="text" id="edit-prod-delivery" placeholder="Ej: Domicilio Gratis" style="width: 100%;">
+        </div>
+
+        <div class="form-group">
+          <label><i class="fa-solid fa-earth-americas text-gold"></i> Ubicación o Cobertura del Producto *</label>
+          <select id="edit-prod-city" style="width: 100%;">
+            <optgroup label="🌍 Cobertura Global (Sin Fronteras)">
+              <option value="Global">🌍 Cobertura Global (Todo el Mundo / Envíos Internacionales)</option>
+              <option value="Servicios Digitales">⚡ Servicios Digitales & Remotos</option>
+            </optgroup>
+            <optgroup label="🇺🇸 Estados Unidos">
+              <option value="Todo Estados Unidos">🇺🇸 Todo Estados Unidos (Envíos USA)</option>
+              <option value="Miami & Florida">Miami & Florida (USA)</option>
+              <option value="New York">New York & New Jersey (USA)</option>
+              <option value="California">🎬 Los Ángeles & California (USA)</option>
+              <option value="Texas">Texas & Houston (USA)</option>
+              <option value="Orlando">Orlando & Florida Central (USA)</option>
+            </optgroup>
+            <optgroup label="🇨🇴 Colombia">
+              <option value="Toda Colombia">🇨🇴 Envíos a Toda Colombia</option>
+              <option value="Bogotá" selected>Bogotá D.C.</option>
+              <option value="Medellín">Medellín & Antioquia</option>
+              <option value="Cali">Cali & Valle</option>
+              <option value="Popayán">Popayán (Cauca)</option>
+              <option value="Barranquilla">Barranquilla & Costa</option>
+              <option value="Bucaramanga">Bucaramanga & Santanderes</option>
+              <option value="Eje Cafetero">Eje Cafetero</option>
+              <option value="Cartagena">Cartagena</option>
+              <option value="Meta & Llanos">Meta & Llanos Orientales</option>
+              <option value="Amazonas & Leticia">Amazonas & Leticia</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label><i class="fa-solid fa-shapes text-gold"></i> Categoría</label>
+          <select id="edit-prod-category" style="width: 100%;">
+            <option value="Comida & Domicilios">🍔 Comida & Domicilios (Restaurantes, Postres, Bebidas)</option>
+            <option value="Ropa de Mujer">👗 Ropa de Mujer (Vestidos, Blusas, Pantalones)</option>
+            <option value="Ropa de Hombre">👔 Ropa de Hombre (Camisas, Chaquetas, Jeans)</option>
+            <option value="Ropa para Niños & Bebés">👶 Ropa para Niños & Bebés</option>
+            <option value="Bebés & Maternidad">🍼 Bebés & Maternidad (Coches, Cunas, Accesorios)</option>
+            <option value="Electrónica & Tecnología">📱 Electrónica & Tecnología (Celulares, Computadores, Audio)</option>
+            <option value="Electrodomésticos">🔌 Electrodomésticos (Neveras, Lavadoras, Cocina)</option>
+            <option value="Muebles">🛋️ Muebles (Salas, Comedores, Camas, Clósets)</option>
+            <option value="Hogar & Cocina">🍳 Hogar & Cocina (Menaje, Decoración, Utensilios)</option>
+            <option value="Patio & Jardín">🌿 Patio & Jardín (Plantas, Viveros, Exteriores)</option>
+            <option value="Salud & Belleza">💄 Salud & Belleza (Cuidado Facial, Peluquería, Bienestar)</option>
+            <option value="Joyas, Relojes & Accesorios">⌚ Joyas, Relojes & Accesorios</option>
+            <option value="Equipaje & Bolsos">🎒 Equipaje & Bolsos (Morrales, Maletas, Carteras)</option>
+            <option value="Vehículos & Motos">🚗 Vehículos & Motos (Carros, Motos, Camionetas)</option>
+            <option value="Autopartes & Repuestos">⚙️ Autopartes & Repuestos (Llantas, Lujos, Mecánica)</option>
+            <option value="Artículos Deportivos">⚽ Artículos Deportivos (Bicicletas, Fitness, Gimnasio)</option>
+            <option value="Productos para Mascotas">🐾 Productos para Mascotas (Alimento, Camas, Accesorios)</option>
+            <option value="Juguetes & Juegos">🧸 Juguetes & Juegos (Videojuegos, Didácticos, Mesa)</option>
+            <option value="Alquileres & Arriendos">🔑 Alquileres & Arriendos (Apartamentos, Habitaciones, Locales)</option>
+            <option value="Propiedades en Venta">🏢 Propiedades en Venta (Casas, Apartamentos, Lotes, Fincas)</option>
+            <option value="Remodelaciones & Oficios">🧱 Remodelaciones & Oficios (Pintura, Drywall, Plomería, Talleres)</option>
+            <option value="Acarreos & Mudanzas">🚚 Acarreos & Mudanzas (Fletes, Trasteos, Carga)</option>
+            <option value="Empleo & Vacantes">📢 Empleo & Vacantes (Ofertas Laborales, Contratación)</option>
+            <option value="Busco Empleo / Se Ofrece">💼 Busco Empleo / Se Ofrece (Profesiones, Técnicos, Ayudantes)</option>
+            <option value="Instrumentos Musicales">🎸 Instrumentos Musicales (Guitarras, Teclados, Sonido)</option>
+            <option value="Arte & Manualidades">🎨 Arte & Manualidades (Pinturas, Esculturas, Tejidos)</option>
+            <option value="Antigüedades & Colección">🏺 Antigüedades & Colección (Monedas, Vinilos, Reliquias)</option>
+            <option value="Libros, Películas & Música">📚 Libros, Películas & Música</option>
+            <option value="Venta de Garaje">🏷️ Venta de Garaje (Segunda mano, Liquidación)</option>
+            <option value="Varios">📦 Varios (Otros productos y servicios)</option>
+          </select>
         </div>
 
         <div class="form-group">
           <label><i class="fa-solid fa-tags text-spot"></i> Palabras clave (para búsquedas rápidas)</label>
-          <input type="text" id="edit-prod-keywords" placeholder="ej: cuero, elegante, dama, domicilio, oferta">
-          <small class="text-muted" style="display: block; margin-top: 4px; font-size: 0.78rem;">Separa cada palabra con comas para que los compradores encuentren tu SPOT fácilmente en el buscador.</small>
+          <input type="text" id="edit-prod-keywords" placeholder="ej: cuero, elegante, dama, domicilio, oferta" style="width: 100%;">
+          <small class="text-muted" style="display: block; margin-top: 4px; font-size: 0.78rem;">Separa cada palabra con comas para que encuentren tu SPOT fácilmente.</small>
         </div>
 
         <div class="form-group">
-          <label>Descripción / Detalles adicionales</label>
-          <textarea id="edit-prod-desc" rows="3" placeholder="Detalles de tu producto o servicio..."></textarea>
+          <label><i class="fa-solid fa-align-left text-spot"></i> Descripción / Detalles adicionales</label>
+          <textarea id="edit-prod-desc" rows="3" placeholder="Detalles de tu producto o servicio..." style="width: 100%;"></textarea>
         </div>
 
-        <div class="modal-footer" style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px;">
-          <button type="button" class="btn btn-ghost" id="btn-cancel-edit-product">Cancelar</button>
-          <button type="submit" class="btn btn-spot" id="btn-save-edit-product">
+        <div class="modal-footer edit-prod-vertical-footer">
+          <button type="submit" class="btn btn-spot w-100" id="btn-save-edit-product" style="padding: 12px; font-weight: 800; font-size: 0.95rem;">
             <i class="fa-solid fa-floppy-disk"></i> Guardar Cambios
+          </button>
+          <button type="button" class="btn btn-ghost w-100" id="btn-cancel-edit-product" style="padding: 10px;">
+            Cancelar
           </button>
         </div>
       </form>
@@ -2665,7 +2665,7 @@
 
   <!-- Convertidor automático HEIC/HEIF de fotos de smartphones (iPhone/Android HDR) -->
   <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
-  <script src="js/app.js?v=30.6"></script>
+  <script src="js/app.js?v=30.7"></script>
 
 
   <!-- MODAL: DIRECTORIO MUNDIAL DE PAÍSES Y CIUDADES GLASSMORPHISM -->
