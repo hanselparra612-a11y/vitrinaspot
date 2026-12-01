@@ -1441,15 +1441,7 @@ function buildSingleProductCardHTML(video, idx) {
           <span class="action-label">Compartir</span>
         </button>
 
-        <!-- 5. VER DETALLE COMPLETO -->
-        <button type="button" class="side-action-btn detail-action-btn" onclick="openProductDetailSheet('${video.id}', event)" title="Ver detalles y fotos">
-          <div class="action-icon-circle side-icon-circle">
-            <i class="fa-solid fa-circle-info"></i>
-          </div>
-          <span class="action-label">Info</span>
-        </button>
-
-        <!-- 6. MENÚ DE OPCIONES DEL SPOT -->
+        <!-- 5. MENÚ DE OPCIONES DEL SPOT -->
         <button type="button" class="side-action-btn more-options-btn" onclick="openSpotOptionsMenu('${video.id}', event)" title="Más opciones">
           <div class="action-icon-circle side-icon-circle">
             <i class="fa-solid fa-ellipsis-vertical"></i>
