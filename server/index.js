@@ -478,6 +478,91 @@ app.post('/api/videos/:id/report', (req, res) => {
   });
 });
 
+// 🛡️ ESCUDO ANTI-BOTS Y CUPO DIARIO SILENCIOSO (3 GRATIS + HASTA 3 CON ANUNCIO BONIFICADO / DÍA)
+const VITRINA_DAILY_FREE_SPOTS = 3;
+const VITRINA_MAX_DAILY_AD_UNLOCKS = 3;
+const VITRINA_COOLDOWN_MS = 45 * 1000;
+const vitrinaIpUploads = new Map();
+const pendingAdChallenges = new Map(); // storeId -> startedAt
+
+function getVitrinaTodayKey() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function isExemptOwnerStore(store) {
+  if (!store) return false;
+  const email = String(store.email || '').trim().toLowerCase();
+  const uid = String(store.spotPlayUid || '').trim();
+  const name = String(store.name || '').trim().toLowerCase();
+  return (
+    store.id === 'store-1795407496512' ||
+    uid === 'me' ||
+    uid === 'user-1794726360816' ||
+    email === 'leonardoescarlata6@gmail.com' ||
+    name === 'leon variedades'
+  );
+}
+
+function checkVitrinaIpBurst(req) {
+  const ip = (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'local').toString().split(',')[0].trim();
+  const now = Date.now();
+  const windowMs = 10 * 60 * 1000;
+  const entry = vitrinaIpUploads.get(ip);
+  if (!entry || now - entry.start > windowMs) {
+    vitrinaIpUploads.set(ip, { start: now, count: 1 });
+    return true;
+  }
+  if (entry.count >= 15) return false;
+  entry.count += 1;
+  return true;
+}
+
+// Endpoint voluntario para iniciar y completar 1 anuncio bonificado (+1 spot extra hoy, máx 3 al día)
+app.post('/api/videos/reward-unlock', (req, res) => {
+  const { storeId, action } = req.body || {};
+  if (!storeId) return res.status(400).json({ error: 'Falta identificar la tienda.' });
+  const store = db.getStoreById(storeId);
+  if (!store) return res.status(404).json({ error: 'Tienda no encontrada.' });
+
+  const todayKey = getVitrinaTodayKey();
+  const dq = (store.dailyQuota && store.dailyQuota.dateKey === todayKey)
+    ? store.dailyQuota
+    : { dateKey: todayKey, uploadsUsed: 0, unlocksGranted: 0, lastUploadAt: 0 };
+
+  if (dq.unlocksGranted >= VITRINA_MAX_DAILY_AD_UNLOCKS) {
+    return res.status(429).json({
+      error: 'Ya utilizaste los 3 desbloqueos publicitarios disponibles por hoy.'
+    });
+  }
+
+  if (action === 'start') {
+    pendingAdChallenges.set(store.id, Date.now());
+    return res.json({ ok: true, durationSeconds: 15 });
+  }
+
+  if (action === 'complete') {
+    const startedAt = pendingAdChallenges.get(store.id) || 0;
+    if (!startedAt || Date.now() - startedAt < 13000) {
+      return res.status(400).json({ error: 'Debes ver el anuncio completo hasta finalizar la cuenta regresiva.' });
+    }
+    pendingAdChallenges.delete(store.id);
+    const nextQuota = {
+      ...dq,
+      dateKey: todayKey,
+      unlocksGranted: Math.min(VITRINA_MAX_DAILY_AD_UNLOCKS, (Number(dq.unlocksGranted) || 0) + 1),
+    };
+    db.updateStore(store.id, { dailyQuota: nextQuota });
+    return res.json({
+      ok: true,
+      unlocksGranted: nextQuota.unlocksGranted,
+      remainingUnlocks: VITRINA_MAX_DAILY_AD_UNLOCKS - nextQuota.unlocksGranted,
+    });
+  }
+
+  return res.status(400).json({ error: 'Acción inválida.' });
+});
+
 // Subir nuevo anuncio comercial (Paquete de 7 Fotos Gratis o Video)
 app.post('/api/videos', upload.fields([
   { name: 'coverPhoto', maxCount: 1 },
@@ -567,6 +652,49 @@ app.post('/api/videos', upload.fields([
     if (store && telegram !== undefined && telegram.trim() && store.telegram !== telegram.trim()) {
       store.telegram = telegram.trim();
       db.updateStore(store.id, { telegram: store.telegram });
+    }
+
+    // 🛡️ Verificación silenciosa Anti-Bots + 3 spots gratis al día + 3 con anuncio bonificado
+    if (req.body.website_hp && String(req.body.website_hp).trim() !== '') {
+      return res.status(403).json({ error: 'Solicitud automatizada bloqueada.' });
+    }
+    if (!isExemptOwnerStore(store)) {
+      if (!checkVitrinaIpBurst(req)) {
+        return res.status(429).json({
+          error: '⏳ Demasiados intentos seguidos desde esta conexión. Intenta en unos minutos.'
+        });
+      }
+      const todayKey = getVitrinaTodayKey();
+      const dq = (store.dailyQuota && store.dailyQuota.dateKey === todayKey)
+        ? store.dailyQuota
+        : { dateKey: todayKey, uploadsUsed: 0, unlocksGranted: 0, lastUploadAt: 0 };
+
+      const elapsed = Date.now() - (Number(dq.lastUploadAt) || 0);
+      if (dq.lastUploadAt && elapsed < VITRINA_COOLDOWN_MS) {
+        const waitSec = Math.max(1, Math.ceil((VITRINA_COOLDOWN_MS - elapsed) / 1000));
+        return res.status(429).json({
+          error: `⏳ Por seguridad anti-spam, espera ${waitSec}s antes de publicar tu siguiente producto.`
+        });
+      }
+
+      const allowedToday = VITRINA_DAILY_FREE_SPOTS + (Number(dq.unlocksGranted) || 0);
+      const usedToday = Number(dq.uploadsUsed) || 0;
+      const unlocksUsed = Number(dq.unlocksGranted) || 0;
+
+      if (usedToday >= allowedToday) {
+        if (unlocksUsed < VITRINA_MAX_DAILY_AD_UNLOCKS) {
+          return res.status(429).json({
+            requiresRewardedAd: true,
+            storeId: store.id,
+            nextSpotNumber: usedToday + 1,
+            remainingUnlocks: VITRINA_MAX_DAILY_AD_UNLOCKS - unlocksUsed,
+            error: 'Mira un anuncio corto para desbloquear +1 publicación adicional hoy.'
+          });
+        }
+        return res.status(429).json({
+          error: '🛡️ Ya completaste todas tus publicaciones disponibles por hoy. ¡Mañana se renovarán tus espacios gratuitos!'
+        });
+      }
     }
 
     // Miniatura por defecto
@@ -683,6 +811,22 @@ app.post('/api/videos', upload.fields([
     };
 
     db.addVideo(newVideo);
+
+    // Registrar subida en el contador diario silencioso de la tienda
+    if (store && !isExemptOwnerStore(store)) {
+      const todayKey = getVitrinaTodayKey();
+      const prevDq = (store.dailyQuota && store.dailyQuota.dateKey === todayKey)
+        ? store.dailyQuota
+        : { dateKey: todayKey, uploadsUsed: 0, unlocksGranted: 0, lastUploadAt: 0 };
+      db.updateStore(store.id, {
+        dailyQuota: {
+          dateKey: todayKey,
+          uploadsUsed: (Number(prevDq.uploadsUsed) || 0) + 1,
+          unlocksGranted: Number(prevDq.unlocksGranted) || 0,
+          lastUploadAt: Date.now(),
+        }
+      });
+    }
 
     if (isStandardFree) {
       db.addTransaction({
@@ -1586,7 +1730,7 @@ app.get('/api/admin/metrics', (req, res) => {
     admob: config.admob || {
       enabled: true,
       publisherId: "ca-pub-3940256099942544",
-      feedAdFrequency: 4,
+      feedAdFrequency: 6,
       interstitialOnUpload: true,
       testMode: true,
       bannerUnitId: "ca-app-pub-3940256099942544/6300978111",
@@ -1610,7 +1754,7 @@ app.get('/api/pricing', (req, res) => {
     admob: config.admob || {
       enabled: true,
       publisherId: "ca-pub-3940256099942544",
-      feedAdFrequency: 4,
+      feedAdFrequency: 6,
       interstitialOnUpload: true,
       testMode: true,
       bannerUnitId: "ca-app-pub-3940256099942544/6300978111",

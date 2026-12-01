@@ -1458,7 +1458,7 @@ function appendInfiniteDiscoveryBatch() {
   const batchSize = Math.max(4, Math.min(pool.length, 8));
   const batch = pool.slice(0, batchSize);
 
-  const feedFreq = Math.max(2, Number(state.admobConfig?.feedAdFrequency) || 4);
+  const feedFreq = Math.max(2, Number(state.admobConfig?.feedAdFrequency) || 6);
   let batchHTML = '';
 
   batch.forEach(video => {
@@ -1730,7 +1730,7 @@ function renderContinuousFeed() {
   state._totalRenderedSpotsCount = state.videos.length;
   state._isAppendingInfiniteBatch = false;
 
-  const feedFreq = Math.max(2, Number(state.admobConfig?.feedAdFrequency) || 4);
+  const feedFreq = Math.max(2, Number(state.admobConfig?.feedAdFrequency) || 6);
   const productCardsHTML = state.videos.map((video, idx) => {
     const cardHTML = buildSingleProductCardHTML(video, idx);
     let adMobCardHTML = '';
@@ -4311,7 +4311,7 @@ async function loadAdminMetrics() {
       updateAdminQuotaHelperUI(freeQuotaVal);
 
       if (document.getElementById('adm-admob-feed-freq')) {
-        document.getElementById('adm-admob-feed-freq').value = admob.feedAdFrequency || 4;
+        document.getElementById('adm-admob-feed-freq').value = admob.feedAdFrequency || 6;
       }
       if (document.getElementById('adm-admob-interstitial-upload')) {
         document.getElementById('adm-admob-interstitial-upload').value = admob.interstitialOnUpload !== false ? 'true' : 'false';
@@ -6701,7 +6701,18 @@ function setupEventListeners() {
         openUploadSuccessModal(createdVideoId);
       } else {
         updatePlanSelection(selectedPlan);
-        alert('Error al publicar SPOT: ' + xhr.responseText);
+        let errObj = null;
+        try {
+          errObj = JSON.parse(xhr.responseText || '{}');
+        } catch (e) {}
+
+        if (xhr.status === 429 && errObj && errObj.requiresRewardedAd) {
+          openVitrinaRewardedAdUnlockModal(errObj, () => {
+            executeVideoUpload(formData, selectedPlan);
+          });
+          return;
+        }
+        alert((errObj && errObj.error) ? errObj.error : ('Error al publicar SPOT: ' + xhr.responseText));
       }
     };
 
@@ -9618,6 +9629,12 @@ function setupSpotPlayUploadModal() {
         if (scrollBox) scrollBox.scrollTo({ top: 0, behavior: 'smooth' });
 
       } else {
+        if (res.status === 429 && data && data.requiresRewardedAd) {
+          openVitrinaRewardedAdUnlockModal(data, () => {
+            form.dispatchEvent(new Event('submit', { cancelable: true }));
+          });
+          return;
+        }
         triggerFieldShake(submitBtn, data.error || 'No se pudo subir el video.');
       }
     } catch (err) {
@@ -9813,3 +9830,134 @@ if (document.readyState === 'loading') {
   initGlobalLocationModal();
 }
 
+
+// ==========================================
+// 🎬 MODAL VOLUNTARIO ADMOB REWARDED (+1 SPOT EXTRA DEL DÍA, MÁX 3/DÍA)
+// ==========================================
+function openVitrinaRewardedAdUnlockModal(info, onUnlockedCallback) {
+  const existing = document.getElementById('modal-vitrina-rewarded-unlock');
+  if (existing) existing.remove();
+
+  const storeId = info?.storeId || state.currentStore?.id || '';
+  const nextNum = Number(info?.nextSpotNumber) || 4;
+  const remaining = Number(info?.remainingUnlocks) || 1;
+
+  const overlay = document.createElement('div');
+  overlay.id = 'modal-vitrina-rewarded-unlock';
+  overlay.style.cssText =
+    'position:fixed;inset:0;z-index:200000;background:rgba(8,10,16,0.92);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:16px;';
+
+  overlay.innerHTML = `
+    <div id="vitrina-reward-box" style="width:100%;max-width:340px;background:#131724;border:1px solid rgba(255,184,0,0.4);border-radius:24px;padding:22px;text-align:center;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,0.9);font-family:inherit;">
+      <div style="width:48px;height:48px;margin:0 auto 12px auto;border-radius:16px;background:rgba(255,184,0,0.18);border:1px solid rgba(255,184,0,0.45);display:flex;align-items:center;justify-content:center;color:#ffb800;font-size:1.25rem;">
+        <i class="fa-solid fa-play"></i>
+      </div>
+      <h3 style="margin:0 0 8px 0;font-size:1rem;font-weight:800;color:#fff;">Desbloquea +1 Publicación Hoy</h3>
+      <p style="margin:0 0 8px 0;font-size:0.8rem;color:#cbd5e1;line-height:1.45;">
+        Ya utilizaste tus publicaciones libres de hoy. ¿Deseas ver 1 anuncio corto (15s) para desbloquear tu publicación #${nextNum} de hoy?
+      </p>
+      <p style="margin:0 0 16px 0;font-size:0.72rem;font-weight:700;color:#fcd34d;">
+        Desbloqueos disponibles hoy: ${remaining} de 3
+      </p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" id="btn-start-vitrina-reward-ad" style="width:100%;padding:12px 16px;border:none;border-radius:14px;background:linear-gradient(90deg,#ffb800,#ff8800);color:#000;font-weight:800;font-size:0.78rem;text-transform:uppercase;cursor:pointer;">
+          🎬 Ver Anuncio y Desbloquear (+1)
+        </button>
+        <button type="button" id="btn-cancel-vitrina-reward-ad" style="width:100%;padding:10px 16px;border:1px solid rgba(255,255,255,0.12);border-radius:14px;background:rgba(255,255,255,0.05);color:#cbd5e1;font-weight:700;font-size:0.78rem;cursor:pointer;">
+          Ahora no
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  let timerId = null;
+  const cleanup = () => {
+    if (timerId) clearInterval(timerId);
+    overlay.remove();
+  };
+
+  overlay.querySelector('#btn-cancel-vitrina-reward-ad')?.addEventListener('click', cleanup);
+
+  overlay.querySelector('#btn-start-vitrina-reward-ad')?.addEventListener('click', async () => {
+    const box = overlay.querySelector('#vitrina-reward-box');
+    if (!box) return;
+
+    try {
+      const startRes = await fetch('/api/videos/reward-unlock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ storeId, action: 'start' }),
+      });
+      if (!startRes.ok) {
+        const errD = await startRes.json().catch(() => ({}));
+        alert(errD.error || 'No se pudo iniciar el anuncio.');
+        cleanup();
+        return;
+      }
+    } catch (e) {
+      alert('Error de conexión al cargar el anuncio.');
+      cleanup();
+      return;
+    }
+
+    let secs = 15;
+    const renderWatching = () => {
+      const pct = Math.round(((15 - secs) / 15) * 100);
+      box.innerHTML = `
+        <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;background:rgba(255,184,0,0.15);border:1px solid rgba(255,184,0,0.35);font-size:0.68rem;font-weight:800;color:#fcd34d;text-transform:uppercase;margin-bottom:14px;">
+          ✨ Publicidad Patrocinada • ${secs}s
+        </div>
+        <div style="padding:16px 12px;border-radius:16px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);margin-bottom:14px;">
+          <div style="font-size:1.7rem;color:#ffb800;margin-bottom:6px;"><i class="fa-solid fa-store"></i></div>
+          <h4 style="margin:0 0 4px 0;font-size:0.9rem;font-weight:800;color:#fff;">Google AdMob • Ecosistema Spot Play</h4>
+          <p style="margin:0;font-size:0.75rem;color:#94a3b8;line-height:1.4;">Impulsa tus productos conectando videos del Feed directamente con tu tienda oficial.</p>
+        </div>
+        <div style="width:100%;height:8px;border-radius:99px;background:#1e293b;overflow:hidden;margin-bottom:10px;">
+          <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#ffb800,#ff8800);transition:width 0.9s linear;"></div>
+        </div>
+        <p style="margin:0 0 10px 0;font-size:0.72rem;color:#cbd5e1;font-weight:600;">Espera ${secs}s para desbloquear tu publicación adicional...</p>
+        <button type="button" id="btn-abort-watching-ad" style="background:none;border:none;color:#94a3b8;font-size:0.72rem;text-decoration:underline;cursor:pointer;">Cancelar</button>
+      `;
+      box.querySelector('#btn-abort-watching-ad')?.addEventListener('click', cleanup);
+    };
+
+    renderWatching();
+
+    timerId = setInterval(async () => {
+      if (document.hidden) return;
+      secs -= 1;
+      if (secs > 0) {
+        renderWatching();
+      } else {
+        clearInterval(timerId);
+        timerId = null;
+        try {
+          const compRes = await fetch('/api/videos/reward-unlock', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ storeId, action: 'complete' }),
+          });
+          const compData = await compRes.json().catch(() => ({}));
+          if (compRes.ok && compData.ok) {
+            cleanup();
+            if (typeof showToast === 'function') {
+              showToast('🎉 ¡+1 publicación desbloqueada! Publicando tu producto ahora...');
+            }
+            if (typeof onUnlockedCallback === 'function') {
+              onUnlockedCallback();
+            }
+          } else {
+            alert(compData.error || 'No se pudo validar la recompensa.');
+            cleanup();
+          }
+        } catch (err) {
+          alert('Error validando el anuncio.');
+          cleanup();
+        }
+      }
+    }, 1000);
+  });
+}
+window.openVitrinaRewardedAdUnlockModal = openVitrinaRewardedAdUnlockModal;

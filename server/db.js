@@ -1061,7 +1061,7 @@ class Database {
       this.data.config.admob = {
         enabled: true,
         publisherId: "ca-pub-3940256099942544",
-        feedAdFrequency: 4,
+        feedAdFrequency: 6,
         interstitialOnUpload: true,
         testMode: true,
         bannerUnitId: "ca-app-pub-3940256099942544/6300978111",
@@ -1075,7 +1075,7 @@ class Database {
 
     if (admobData.enabled !== undefined) this.data.config.admob.enabled = Boolean(admobData.enabled);
     if (admobData.publisherId !== undefined) this.data.config.admob.publisherId = String(admobData.publisherId).trim();
-    if (admobData.feedAdFrequency !== undefined) this.data.config.admob.feedAdFrequency = Math.max(2, Number(admobData.feedAdFrequency) || 4);
+    if (admobData.feedAdFrequency !== undefined) this.data.config.admob.feedAdFrequency = Math.max(2, Number(admobData.feedAdFrequency) || 6);
     if (admobData.interstitialOnUpload !== undefined) this.data.config.admob.interstitialOnUpload = Boolean(admobData.interstitialOnUpload);
     if (admobData.testMode !== undefined) this.data.config.admob.testMode = Boolean(admobData.testMode);
     if (admobData.bannerUnitId !== undefined) this.data.config.admob.bannerUnitId = String(admobData.bannerUnitId).trim();
