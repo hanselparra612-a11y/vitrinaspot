@@ -573,6 +573,10 @@ window.addEventListener('message', async (event) => {
     resolveAndOpenCreatorStore(event.data);
     return;
   }
+  if (event.data && event.data.type === 'SPOTPLAY_OPEN_SAVED') {
+    openSavedView();
+    return;
+  }
   if (event.data && event.data.type === 'SPOTPLAY_OPEN_STORE') {
     if (state.currentStore && typeof openStoreCatalog === 'function') {
       state._openedFromSpotPlayVideo = false;
@@ -1385,13 +1389,20 @@ function buildSingleProductCardHTML(video, idx) {
         </div>
       </div>
 
-      <!-- INDICADOR ÚNICO MULTIFOTO (SI TIENE MÁS DE 1 FOTO) -->
-      ${photos.length > 1 ? `
-      <button type="button" class="photo-counter-badge" id="badge-photos-${uid}" onclick="openCardPhotoGallery('${video.id}', event)" title="Ver todas las fotos">
-        <i class="fa-solid fa-images"></i>
-        <span class="counter-text">1/${photos.length}</span>
-      </button>
+      <!-- CONTROLES SUPERIORES IZQUIERDOS: 3 PUNTOS OPCIONES + CONTADOR MULTIFOTO -->
+      <div class="reel-top-left-controls">
+        <button type="button" class="reel-top-more-btn" onclick="openSpotOptionsMenu('${video.id}', event)" title="Más opciones o reportar" aria-label="Más opciones">
+          <i class="fa-solid fa-ellipsis-vertical"></i>
+        </button>
+        ${photos.length > 1 ? `
+        <button type="button" class="photo-counter-badge" id="badge-photos-${uid}" onclick="openCardPhotoGallery('${video.id}', event)" title="Ver todas las fotos">
+          <i class="fa-solid fa-images"></i>
+          <span class="counter-text">1/${photos.length}</span>
+        </button>
+        ` : ''}
+      </div>
 
+      ${photos.length > 1 ? `
       <!-- FLECHAS LATERALES Y PUNTOS INDICADORES DE FOTOS -->
       <button type="button" class="photo-nav-arrow photo-nav-prev" onclick="scrollCardPhoto('${uid}', 'prev', event)" title="Foto Anterior" aria-label="Foto Anterior">
         <i class="fa-solid fa-chevron-left"></i>
@@ -1404,7 +1415,7 @@ function buildSingleProductCardHTML(video, idx) {
       </div>
       ` : ''}
 
-      <!-- COLUMNA DERECHA DE ACCIONES FLOTANTES (ICONOS TIKTOK / INSTAGRAM REELS) -->
+      <!-- COLUMNA DERECHA DE ACCIONES FLOTANTES (ICONOS TIKTOK / SPOT PLAY) -->
       <div class="reel-side-actions">
         <!-- 1. LOGO TIENDA CON ANILLO DE ESTADO -->
         <button type="button" class="side-action-btn store-badge-action" onclick="openStoreCatalog('${video.storeId}')" title="Ver Tienda y Catálogo">
@@ -1433,19 +1444,20 @@ function buildSingleProductCardHTML(video, idx) {
           <span class="action-label comments-count-label comments-count-${video.id}" id="comments-count-${uid}">${formatNumber(video.commentsCount || 0)}</span>
         </button>
 
-        <!-- 4. COMPARTIR SPOT -->
+        <!-- 4. GUARDAR SPOT EN FAVORITOS (🔖 DORADO) -->
+        <button type="button" class="side-action-btn save-action-btn ${isSaved ? 'saved' : ''}" data-id="${video.id}" onclick="toggleCardSave('${video.id}', this, event)" title="Guardar en Mis Favoritos">
+          <div class="action-icon-circle side-icon-circle">
+            <i class="fa-solid fa-bookmark"></i>
+          </div>
+          <span class="action-label save-label-${video.id}">${isSaved ? 'Guardado' : 'Guardar'}</span>
+        </button>
+
+        <!-- 5. COMPARTIR SPOT -->
         <button type="button" class="side-action-btn share-action-btn" onclick="shareSpot('${video.id}', event)" title="Compartir este producto">
           <div class="action-icon-circle side-icon-circle">
             <i class="fa-solid fa-share-nodes"></i>
           </div>
           <span class="action-label">Compartir</span>
-        </button>
-
-        <!-- 5. MENÚ DE OPCIONES DEL SPOT -->
-        <button type="button" class="side-action-btn more-options-btn" onclick="openSpotOptionsMenu('${video.id}', event)" title="Más opciones">
-          <div class="action-icon-circle side-icon-circle">
-            <i class="fa-solid fa-ellipsis-vertical"></i>
-          </div>
         </button>
       </div>
 
@@ -3196,6 +3208,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  document.getElementById('btn-opt-saved-spots')?.addEventListener('click', () => {
+    closeSpotOptionsMenu();
+    openSavedView();
+  });
+
   document.getElementById('btn-opt-report')?.addEventListener('click', () => {
     if (activeOptionsMenuVideoId) {
       const video = state.videos.find(v => v.id === activeOptionsMenuVideoId);
@@ -3211,22 +3228,39 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-function toggleCardSave(videoId, btnEl) {
+function toggleCardSave(videoId, btnEl, e) {
+  if (e) {
+    e.stopPropagation();
+    e.preventDefault();
+  }
   const video = state.videos.find(v => v.id === videoId);
   if (!video) return;
 
-  if (state.savedVideoIds.has(video.id)) {
+  const willSave = !state.savedVideoIds.has(video.id);
+  if (!willSave) {
     state.savedVideoIds.delete(video.id);
-    if (btnEl) btnEl.classList.remove('saved');
-    showToast('SPOT eliminado de tu lista de guardados');
   } else {
     state.savedVideoIds.add(video.id);
-    if (btnEl) btnEl.classList.add('saved');
-    showToast('🔖 ¡Guardado en tu lista de deseos!');
   }
+
+  if (btnEl) btnEl.classList.toggle('saved', willSave);
+  document.querySelectorAll(`.save-action-btn[data-id="${video.id}"]`).forEach(btn => {
+    btn.classList.toggle('saved', willSave);
+  });
+  document.querySelectorAll(`.save-label-${video.id}`).forEach(lbl => {
+    lbl.textContent = willSave ? 'Guardado' : 'Guardar';
+  });
 
   localStorage.setItem('vitrina_saved', JSON.stringify(Array.from(state.savedVideoIds)));
   updateSavedBadge();
+
+  if (willSave) {
+    showToast('🔖 ¡Guardado! Toca aquí para ver Mis Guardados →', 'success', () => {
+      openSavedView();
+    });
+  } else {
+    showToast('SPOT quitado de tu lista de guardados');
+  }
 }
 window.toggleCardSave = toggleCardSave;
 
@@ -8821,7 +8855,8 @@ function formatTimeAgo(isoDate) {
   return 'hace unos segundos';
 }
 
-function showToast(msg, type = 'success') {
+let _toastHideTimer = null;
+function showToast(msg, type = 'success', onClickOrDuration = null) {
   const toast = document.getElementById('app-toast');
   const icon = document.getElementById('toast-icon');
   const text = document.getElementById('toast-msg');
@@ -8837,9 +8872,27 @@ function showToast(msg, type = 'success') {
       icon.className = 'fa-solid fa-circle-check toast-bubble-icon';
     }
   }
+  if (typeof onClickOrDuration === 'function') {
+    toast.style.cursor = 'pointer';
+    toast.onclick = () => {
+      toast.style.display = 'none';
+      toast.onclick = null;
+      toast.style.cursor = '';
+      onClickOrDuration();
+    };
+  } else {
+    toast.onclick = null;
+    toast.style.cursor = '';
+  }
   toast.style.display = 'flex';
 
-  setTimeout(() => { toast.style.display = 'none'; }, 3500);
+  if (_toastHideTimer) clearTimeout(_toastHideTimer);
+  const durationMs = typeof onClickOrDuration === 'number' ? onClickOrDuration : (typeof onClickOrDuration === 'function' ? 4500 : 3500);
+  _toastHideTimer = setTimeout(() => {
+    toast.style.display = 'none';
+    toast.onclick = null;
+    toast.style.cursor = '';
+  }, durationMs);
 }
 
 function escapeHtml(str) {
