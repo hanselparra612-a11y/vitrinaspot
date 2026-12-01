@@ -285,26 +285,109 @@ function setupAdminSecretTriggers() {
   }
 }
 
-// Generador de enlaces públicos universales (Funciona en PC Local, LAN y Celulares en todo el país)
+// Generador de enlaces públicos permanentes hacia Spot Play & Vitrina (Vercel Oficial)
+function getOfficialSpotPlayBaseUrl() {
+  const DEFAULT_PROD = 'https://spotplay-lime.vercel.app';
+  try {
+    const paramOrigin = new URLSearchParams(window.location.search).get('spotplay_origin');
+    if (paramOrigin && !paramOrigin.includes('localhost') && !paramOrigin.includes('127.0.0.1')) {
+      localStorage.setItem('spotplay_origin_url', paramOrigin);
+      return paramOrigin.replace(/\/+$/, '');
+    }
+    const storedOrigin = localStorage.getItem('spotplay_origin_url');
+    if (storedOrigin && !storedOrigin.includes('localhost') && !storedOrigin.includes('127.0.0.1') && !storedOrigin.includes('onrender.com') && !storedOrigin.includes('trycloudflare.com')) {
+      return storedOrigin.replace(/\/+$/, '');
+    }
+  } catch (e) {}
+  return DEFAULT_PROD;
+}
+
 function getPublicShareUrl(path = '') {
-  const configuredPublic = state.publicUrl || (state.pricing && state.pricing.public_url);
-  const isLocalHost = window.location.hostname === 'localhost' || 
-                      window.location.hostname === '127.0.0.1' || 
-                      window.location.hostname.startsWith('192.168.') ||
-                      window.location.hostname.startsWith('10.');
+  const base = getOfficialSpotPlayBaseUrl();
+  if (!path) return `${base}/#vitrina`;
 
-  let base = window.location.origin;
-  if (isLocalHost) {
-    base = configuredPublic || 'https://eco-dock-chart-locking.trycloudflare.com';
+  // Si es enlace a una tienda (?store=...), abrir Spot Play directo en esa tienda de Vitrina
+  if (path.startsWith('?store=')) {
+    return `${base}/${path}`;
   }
-
-  base = base.replace(/\/+$/, '');
-  if (!path) return base;
+  // Si es enlace a un producto específico (?v=...), usar ?vitrina_spot= para no chocar con ?v= de videos en Spot Play
+  if (path.startsWith('?v=')) {
+    const spotId = path.replace(/^\?v=/, '');
+    return `${base}/?vitrina_spot=${spotId}`;
+  }
   if (path.startsWith('?')) return `${base}/${path}`;
+  if (path.startsWith('#')) return `${base}/${path}`;
   if (path.startsWith('/')) return `${base}${path}`;
   return `${base}/${path}`;
 }
 window.getPublicShareUrl = getPublicShareUrl;
+
+// 📲 Puente Universal para Copiar y Compartir (funciona 100% dentro de iframe, móvil y PC)
+function universalCopyText(text, successMsg = '📋 ¡Enlace copiado al portapapeles!') {
+  if (!text) return;
+  if (window.parent && window.parent !== window) {
+    try {
+      window.parent.postMessage({ type: 'SPOTPLAY_COPY', text }, '*');
+    } catch (e) {}
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => {
+      if (typeof showToast === 'function') showToast(successMsg);
+    }).catch(() => {
+      legacyClipboardCopy(text, successMsg);
+    });
+  } else {
+    legacyClipboardCopy(text, successMsg);
+  }
+}
+window.universalCopyText = universalCopyText;
+
+function universalOpenShareChannel(mode, shareUrl, shareMsg, shareTitle = 'Spot Vitrina') {
+  const isIframe = window.parent && window.parent !== window;
+  if (isIframe) {
+    try {
+      window.parent.postMessage({
+        type: 'SPOTPLAY_SHARE',
+        mode,
+        title: shareTitle,
+        text: shareMsg,
+        url: shareUrl
+      }, '*');
+      return;
+    } catch (e) {}
+  }
+
+  if (mode === 'whatsapp') {
+    const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareMsg || shareUrl)}`;
+    const win = window.open(waUrl, '_blank');
+    if (!win) window.location.href = waUrl;
+    return;
+  }
+  if (mode === 'telegram') {
+    window.open(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareMsg)}`, '_blank');
+    return;
+  }
+  if (mode === 'facebook') {
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`, '_blank');
+    return;
+  }
+}
+
+function universalSmartShare({ title, text, url }) {
+  if (navigator.share) {
+    navigator.share({ title, text, url })
+      .then(() => {
+        if (typeof showToast === 'function') showToast('🚀 ¡Compartido con éxito!');
+      })
+      .catch((err) => {
+        if (err && err.name === 'AbortError') return;
+        showShareAppDialog(url, text, title);
+      });
+    return;
+  }
+  showShareAppDialog(url, text, title);
+}
+window.universalSmartShare = universalSmartShare;
 
 // Manejador de Enlaces Compartidos Directos (Deep Linking para Productos y Tiendas)
 function handleSharedUrlParams() {
@@ -473,6 +556,20 @@ function resolveAndOpenCreatorStore(target) {
 
 window.addEventListener('message', async (event) => {
   if (event.data && event.data.type === 'SPOTPLAY_VIEW_CREATOR_STORE') {
+    if (event.data.spotId) {
+      const sId = String(event.data.spotId).trim();
+      const targetIdx = Array.isArray(state.videos) ? state.videos.findIndex(v => v.id === sId) : -1;
+      if (targetIdx > -1) {
+        const [targetVideo] = state.videos.splice(targetIdx, 1);
+        state.videos.unshift(targetVideo);
+        showView('feed-view');
+        renderContinuousFeed();
+        setTimeout(() => {
+          document.getElementById(`card-${sId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 300);
+        return;
+      }
+    }
     resolveAndOpenCreatorStore(event.data);
     return;
   }
@@ -2921,8 +3018,7 @@ function openShareSpotCardModal(video, blob, file, shareText, videoDirectUrl) {
   const btnWa = document.getElementById('btn-share-spot-wa');
   if (btnWa) {
     btnWa.onclick = () => {
-      const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
-      window.open(waUrl, '_blank');
+      universalOpenShareChannel('whatsapp', videoDirectUrl, shareText, video.title || 'Producto en Spot Vitrina');
       showToast('📲 Abriendo WhatsApp con el mensaje...');
     };
   }
@@ -2931,15 +3027,7 @@ function openShareSpotCardModal(video, blob, file, shareText, videoDirectUrl) {
   const btnCopy = document.getElementById('btn-copy-spot-link');
   if (btnCopy) {
     btnCopy.onclick = () => {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(videoDirectUrl).then(() => {
-          showToast('📋 ¡Enlace copiado al portapapeles!');
-        }).catch(() => {
-          legacyClipboardCopy(videoDirectUrl);
-        });
-      } else {
-        legacyClipboardCopy(videoDirectUrl);
-      }
+      universalCopyText(videoDirectUrl, '📋 ¡Enlace del producto copiado al portapapeles!');
     };
   }
 
@@ -3095,15 +3183,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-opt-copy-link')?.addEventListener('click', () => {
     if (activeOptionsMenuVideoId) {
       const directUrl = getPublicShareUrl('?v=' + activeOptionsMenuVideoId);
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(directUrl).then(() => {
-          showToast('📋 ¡Enlace copiado al portapapeles!');
-        }).catch(() => {
-          legacyClipboardCopy(directUrl);
-        });
-      } else {
-        legacyClipboardCopy(directUrl);
-      }
+      universalCopyText(directUrl, '📋 ¡Enlace copiado al portapapeles!');
       closeSpotOptionsMenu();
     }
   });
@@ -3431,17 +3511,17 @@ async function openStoreCatalog(storeId) {
       btnFeed.onclick = () => selectStoreFeed(store.id);
     }
 
-    // Botón Compartir Catálogo Público (Tarjeta VIP para WhatsApp)
+    // Botón Compartir Catálogo Público (Tarjeta VIP para WhatsApp y Redes)
     const catShareBtn = document.getElementById('btn-cat-share');
     if (catShareBtn) {
       catShareBtn.onclick = () => {
         const storeUrl = getPublicShareUrl(`?store=${store.id}`);
-        const shareText = `🛍️ *¡Te invito a ver el Catálogo Oficial de ${store.name}!* \n📍 Ciudad: ${store.city}\n⭐ Calificación: ${store.rating} / 5.0 (${store.ratingCount} opiniones)\n📲 Pedidos y WhatsApp: https://wa.me/${cleanWa}\n\n👉 *Mira todas nuestras vitrinas y ofertas aquí:* \n${storeUrl}`;
-        if (navigator.share) {
-          navigator.share({ title: `${store.name} en VitrinaSpot`, text: shareText, url: storeUrl }).catch(() => {});
-        } else {
-          fallbackShare(storeUrl, shareText);
-        }
+        const shareText = `🛍️ *¡Te invito a ver el Catálogo Oficial de ${store.name} en Spot Vitrina!* \n📍 Ciudad: ${store.city}\n⭐ Calificación: ${store.rating} / 5.0 (${store.ratingCount} opiniones)\n📲 Pedidos directos: https://wa.me/${cleanWa}\n\n👉 *Mira todos nuestros productos y ofertas aquí:* \n${storeUrl}`;
+        universalSmartShare({
+          title: `Catálogo de ${store.name}`,
+          text: shareText,
+          url: storeUrl
+        });
       };
     }
 
@@ -3802,33 +3882,26 @@ async function openSellerPanel() {
   const copyBtn = document.getElementById('btn-seller-copy-link');
   if (copyBtn) {
     copyBtn.onclick = () => {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(storeUrl).then(() => {
-          showToast('📋 ¡Enlace de tu tienda copiado al portapapeles!');
-        }).catch(() => {
-          legacyClipboardCopy(storeUrl);
-        });
-      } else {
-        legacyClipboardCopy(storeUrl);
-      }
+      universalCopyText(storeUrl, '📋 ¡Enlace de tu tienda copiado al portapapeles!');
     };
   }
 
-  // Botón Compartir Catálogo Oficial por WhatsApp
+  const catalogShareText = `🛍️ ¡Hola! Te invito a conocer el catálogo digital oficial de *${state.currentStore.name}* en Spot Vitrina.\n\n📍 ${state.currentStore.city}\nMira todos nuestros productos disponibles y haz tus pedidos directo al chat aquí:\n\n${storeUrl}`;
+
+  // Botón Compartir Catálogo Oficial por WhatsApp (Directo sin bloqueos de iframe)
   const waShareBtn = document.getElementById('btn-seller-share-wa-catalog');
   if (waShareBtn) {
     waShareBtn.onclick = () => {
-      const shareText = `🛍️ ¡Hola! Te invito a conocer el catálogo digital oficial de *${state.currentStore.name}* en la Vitrina.\n\n📍 ${state.currentStore.city}\nMira todos nuestros productos disponibles y haz tus pedidos directo por WhatsApp aquí:\n\n${storeUrl}`;
-      if (navigator.share) {
-        navigator.share({
-          title: state.currentStore.name,
-          text: shareText,
-          url: storeUrl
-        }).catch(() => {});
-      } else {
-        const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
-        window.open(waUrl, '_blank');
-      }
+      universalCopyText(storeUrl, '📲 Abriendo WhatsApp para compartir tu catálogo...');
+      universalOpenShareChannel('whatsapp', storeUrl, catalogShareText, state.currentStore.name);
+    };
+  }
+
+  // Botón Compartir Catálogo en Todas las Redes (WhatsApp, Telegram, Facebook, Copiar)
+  const allShareBtn = document.getElementById('btn-seller-share-all-catalog');
+  if (allShareBtn) {
+    allShareBtn.onclick = () => {
+      showShareAppDialog(storeUrl, catalogShareText, `Compartir Catálogo de ${state.currentStore.name}`);
     };
   }
 
@@ -6755,49 +6828,31 @@ function setupEventListeners() {
 
     modal.style.display = 'flex';
 
-    // Cuota dinámica configurada por el Administrador
-    const freeQuota = Number(state.pricing?.free_spots_quota) || 5;
-
-    // Calibrar dinámicamente textos visuales de la tarjeta viral post-publicación
+    // Calibrar dinámicamente textos visuales de la tarjeta viral post-publicación (sin mostrar límites públicos)
     const viralBadge = modal.querySelector('.viral-share-badge');
     if (viralBadge) {
-      viralBadge.innerHTML = `<i class="fa-solid fa-gift"></i> ${freeQuota} PUBLICACIONES 100% GRATIS`;
+      viralBadge.innerHTML = `<i class="fa-solid fa-gift"></i> CATÁLOGO DIGITAL GRATUITO`;
     }
     const viralDesc = modal.querySelector('.viral-share-card p');
     if (viralDesc) {
-      viralDesc.innerHTML = `Invítalos a publicar sus productos en <strong>Spot Vitrina</strong> con pedidos directos al WhatsApp y sin comisiones.`;
+      viralDesc.innerHTML = `Comparte tu producto y tu tienda en <strong>Spot Vitrina</strong> para recibir clientes directos al WhatsApp sin comisiones.`;
     }
     const viralBtnText = document.getElementById('btn-viral-share-wa');
     if (viralBtnText) {
-      viralBtnText.innerHTML = `<i class="fa-brands fa-whatsapp"></i> Recomendar Spot Vitrina`;
+      viralBtnText.innerHTML = `<i class="fa-brands fa-whatsapp"></i> Compartir en WhatsApp`;
     }
 
-    // Configurar botón Compartir por WhatsApp
+    // Configurar botón Compartir por WhatsApp post-publicación
     const shareBtn = document.getElementById('btn-viral-share-wa');
     if (shareBtn) {
       shareBtn.onclick = () => {
-        let shareUrl = 'https://spotplay-1.onrender.com/#vitrina';
-        try {
-          const spotOrigin = localStorage.getItem('spotplay_origin_url');
-          if (spotOrigin && !spotOrigin.includes('localhost') && !spotOrigin.includes('127.0.0.1')) {
-            shareUrl = `${spotOrigin.replace(/\/+$/, '')}/#vitrina`;
-          }
-        } catch(e) {}
-        const shareMsg = `🛍️ ¡Hola colega! Te recomiendo *Spot Vitrina & Spot Play* en Colombia.\n\n` +
-          `✨ Una vitrina comercial para exhibir productos con videos y fotos, y recibir pedidos directo a tu WhatsApp sin comisiones ni intermediarios.\n\n` +
-          `👉 Mira y publica aquí:\n${shareUrl}`;
+        const shareUrl = state.currentStore?.id
+          ? getPublicShareUrl(`?store=${state.currentStore.id}`)
+          : getPublicShareUrl('#vitrina');
+        const shareMsg = `🛍️ ¡Acabo de publicar un nuevo producto en mi tienda *${state.currentStore?.name || 'Spot Vitrina'}*!\n\n` +
+          `✨ Mira nuestro catálogo completo y haz tus pedidos directo al WhatsApp aquí:\n${shareUrl}`;
 
-        if (navigator.share) {
-          navigator.share({
-            title: `Spot Vitrina & Spot Play - Comercio Directo en Colombia`,
-            text: shareMsg,
-            url: shareUrl
-          }).catch(() => {
-            window.open(`https://wa.me/?text=${encodeURIComponent(shareMsg)}`, '_blank');
-          });
-        } else {
-          window.open(`https://wa.me/?text=${encodeURIComponent(shareMsg)}`, '_blank');
-        }
+        universalOpenShareChannel('whatsapp', shareUrl, shareMsg, state.currentStore?.name || 'Spot Vitrina');
       };
     }
 
@@ -8120,24 +8175,11 @@ function executeShareVideo(video) {
 }
 
 function fallbackShare(url, text) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(() => {
-      showToast('📋 ¡Enlace copiado al portapapeles!');
-    }).catch(() => {
-      legacyClipboardCopy(url);
-    });
-  } else {
-    legacyClipboardCopy(url);
-  }
-
-  // Abrir WhatsApp con la ficha completa del producto
-  setTimeout(() => {
-    const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
-    window.open(waUrl, '_blank');
-  }, 300);
+  universalCopyText(url, '📋 ¡Enlace copiado al portapapeles!');
+  universalOpenShareChannel('whatsapp', url, text || url, 'Spot Vitrina');
 }
 
-function legacyClipboardCopy(text) {
+function legacyClipboardCopy(text, successMsg = '📋 ¡Enlace copiado al portapapeles!') {
   const ta = document.createElement('textarea');
   ta.value = text;
   ta.style.position = 'fixed';
@@ -8147,7 +8189,7 @@ function legacyClipboardCopy(text) {
   ta.select();
   try {
     document.execCommand('copy');
-    showToast('📋 ¡Enlace copiado al portapapeles!');
+    showToast(successMsg);
   } catch (e) {
     showToast('Listo para compartir');
   }
@@ -8158,41 +8200,27 @@ function legacyClipboardCopy(text) {
 // RECOMENDAR / COMPARTIR SPOT PLAY & VITRINA
 // ==========================================
 function openShareAppModal() {
-  let shareUrl = 'https://spotplay-1.onrender.com/#vitrina';
-  try {
-    const spotOrigin = localStorage.getItem('spotplay_origin_url');
-    if (spotOrigin && !spotOrigin.includes('localhost') && !spotOrigin.includes('127.0.0.1')) {
-      shareUrl = `${spotOrigin.replace(/\/+$/, '')}/#vitrina`;
-    }
-  } catch(e) {}
-
+  const shareUrl = getPublicShareUrl('#vitrina');
   const shareTitle = 'Spot Play & Spot Vitrina - Videos Cortos y Vitrina Comercial';
   const shareMsg = `🛍️🎬 ¡Hola! Te invito a conocer *Spot Play & Spot Vitrina* en Colombia.\n\n` +
     `✨ Disfruta de videos cortos virales, entretenimiento y descubre tiendas locales con pedidos directos al WhatsApp de cada comercio sin comisiones ni intermediarios.\n\n` +
     `👉 Conócela y entra aquí:\n${shareUrl}`;
 
-  // Si el dispositivo cuenta con menú nativo de compartir (móviles Android / iPhone)
-  if (navigator.share) {
-    navigator.share({
-      title: shareTitle,
-      text: shareMsg,
-      url: shareUrl
-    }).then(() => {
-      showToast('🚀 ¡Gracias por recomendar Spot Play!');
-    }).catch((err) => {
-      if (err.name !== 'AbortError') {
-        showShareAppDialog(shareUrl, shareMsg);
-      }
-    });
-  } else {
-    showShareAppDialog(shareUrl, shareMsg);
-  }
+  showShareAppDialog(shareUrl, shareMsg, 'Compartir Spot Vitrina');
 }
 window.openShareAppModal = openShareAppModal;
 
-function showShareAppDialog(shareUrl, shareMsg) {
+function showShareAppDialog(shareUrl, shareMsg, customTitle = '') {
   const modal = document.getElementById('modal-share-app');
-  if (!modal) return;
+  if (!modal) {
+    fallbackShare(shareUrl, shareMsg);
+    return;
+  }
+
+  const headerTitleEl = modal.querySelector('.modal-header h3');
+  if (headerTitleEl && customTitle) {
+    headerTitleEl.innerHTML = `<i class="fa-solid fa-share-nodes text-gold"></i> ${customTitle}`;
+  }
 
   const urlInput = document.getElementById('share-app-url-input');
   if (urlInput) urlInput.value = shareUrl;
@@ -8200,20 +8228,12 @@ function showShareAppDialog(shareUrl, shareMsg) {
   const waBtn = document.getElementById('btn-share-app-wa');
   if (waBtn) {
     waBtn.onclick = () => {
-      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareMsg)}`, '_blank');
+      universalOpenShareChannel('whatsapp', shareUrl, shareMsg, customTitle || 'Spot Vitrina');
     };
   }
 
   const copyAction = () => {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(shareUrl).then(() => {
-        showToast('📋 ¡Enlace de la Vitrina copiado al portapapeles!');
-      }).catch(() => {
-        legacyClipboardCopy(shareUrl);
-      });
-    } else {
-      legacyClipboardCopy(shareUrl);
-    }
+    universalCopyText(shareUrl, '📋 ¡Enlace copiado al portapapeles!');
   };
 
   const copyBtn = document.getElementById('btn-share-app-copy');
@@ -8225,14 +8245,14 @@ function showShareAppDialog(shareUrl, shareMsg) {
   const fbBtn = document.getElementById('btn-share-app-fb');
   if (fbBtn) {
     fbBtn.onclick = () => {
-      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`, '_blank');
+      universalOpenShareChannel('facebook', shareUrl, shareMsg, customTitle || 'Spot Vitrina');
     };
   }
 
   const tgBtn = document.getElementById('btn-share-app-tg');
   if (tgBtn) {
     tgBtn.onclick = () => {
-      window.open(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareMsg)}`, '_blank');
+      universalOpenShareChannel('telegram', shareUrl, shareMsg, customTitle || 'Spot Vitrina');
     };
   }
 
