@@ -573,6 +573,10 @@ window.addEventListener('message', async (event) => {
     resolveAndOpenCreatorStore(event.data);
     return;
   }
+  if (event.data && event.data.type === 'SPOTPLAY_OPEN_ADMIN') {
+    openAdminPortal();
+    return;
+  }
   if (event.data && event.data.type === 'SPOTPLAY_OPEN_SAVED') {
     openSavedView();
     return;
