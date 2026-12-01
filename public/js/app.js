@@ -1726,7 +1726,7 @@ function renderContinuousFeed() {
                   <!-- HEADER DEL SPOT DENTRO DEL TELÉFONO -->
                   <div class="phone-spot-top">
                     <span class="phone-spot-badge-live">
-                      <span class="live-dot-pulse"></span> SPOT EN VIVO
+                      <span class="live-dot-pulse"></span> SPOT ACTIVO
                     </span>
                     <span class="phone-spot-badge-photo">
                       <i class="fa-solid fa-camera"></i> 1/5
