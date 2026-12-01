@@ -744,6 +744,10 @@
             </div>
             <div class="admin-top-btns">
               <!-- 🎬 PUENTE RÁPIDO AL PANEL MAESTRO DE SPOT PLAY -->
+              <button type="button" class="btn btn-sm" id="btn-admin-refresh-metrics" onclick="loadAdminMetrics(); showToast('🔄 Métricas actualizadas en tiempo real');" title="Actualizar métricas en vivo" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 8px; cursor: pointer;">
+                <i class="fa-solid fa-arrows-rotate text-gold"></i>
+                <span>Actualizar</span>
+              </button>
               <button type="button" class="btn btn-sm" id="btn-admin-goto-spotplay" title="Abrir Panel Maestro de Spot Play" style="background: linear-gradient(135deg, rgba(255, 45, 85, 0.2), rgba(255, 184, 0, 0.2)); border: 1px solid #ffb800; color: #fff; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; cursor: pointer;">
                 <i class="fa-solid fa-play" style="color: #ff2d55;"></i>
                 <span>🎬 Panel Spot Play</span>
@@ -2661,7 +2665,7 @@
 
   <!-- Convertidor automático HEIC/HEIF de fotos de smartphones (iPhone/Android HDR) -->
   <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
-  <script src="js/app.js?v=30.4"></script>
+  <script src="js/app.js?v=30.5"></script>
 
 
   <!-- MODAL: DIRECTORIO MUNDIAL DE PAÍSES Y CIUDADES GLASSMORPHISM -->

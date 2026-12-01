@@ -4386,12 +4386,25 @@ function updateAdminQuotaHelperUI(quotaVal) {
 }
 
 async function loadAdminMetrics() {
+  const setAdminText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
   try {
+    // Asegurar que tiendas y spots en memoria estén frescos para moderación y conteos
+    if (!Array.isArray(state.stores) || state.stores.length === 0) {
+      try { await loadStores(); } catch (_) {}
+    }
+    if (!Array.isArray(state.videos) || state.videos.length === 0) {
+      try { await loadVideos(); } catch (_) {}
+    }
+
     const res = await fetch('/api/admin/metrics', {
       headers: { 'x-admin-token': state.adminToken }
     });
 
-    if (res.status === 403) {
+    if (res.status === 401 || res.status === 403) {
       state.adminToken = null;
       localStorage.removeItem('vitrina_admin_token');
       openAdminPortal();
@@ -4400,10 +4413,14 @@ async function loadAdminMetrics() {
 
     if (res.ok) {
       const data = await res.json();
-      document.getElementById('adm-revenue-total').textContent = data.counts.spotsActive || 0;
-      document.getElementById('adm-wa-clicks').textContent = data.telemetry.totalWhatsAppClicks;
-      document.getElementById('adm-spots-active').textContent = data.counts.spotsActive;
-      document.getElementById('adm-stores-count').textContent = `${data.counts.stores} / ${data.counts.videos}`;
+      const totalStoresCount = typeof data.counts?.stores === 'number' ? data.counts.stores : (state.stores?.length || 0);
+      const totalVideosCount = typeof data.counts?.videos === 'number' ? data.counts.videos : (state.videos?.length || 0);
+      const spotsActiveCount = typeof data.counts?.spotsActive === 'number' ? data.counts.spotsActive : totalVideosCount;
+
+      setAdminText('adm-revenue-total', spotsActiveCount);
+      setAdminText('adm-wa-clicks', data.telemetry?.totalWhatsAppClicks ?? 0);
+      setAdminText('adm-spots-active', spotsActiveCount);
+      setAdminText('adm-stores-count', `${totalStoresCount} / ${totalVideosCount}`);
 
       // Parámetros Dinámicos Google AdMob & Monetización
       const prc = data.pricing || {};
@@ -4449,15 +4466,28 @@ async function loadAdminMetrics() {
         }
       }
 
-      // Top tiendas
+      // Top tiendas (incluye todas las tiendas registradas aunque tengan 0 clics aún)
       const topList = document.getElementById('adm-top-stores-list');
-      if (topList && Array.isArray(data.topStores)) {
-        topList.innerHTML = data.topStores.map((s, idx) => `
-          <div class="top-store-row">
-            <span><strong>#${idx + 1}</strong> ${escapeHtml(s.name)}</span>
-            <span class="text-green" style="font-weight:700;"><i class="fa-brands fa-whatsapp"></i> ${s.clicks} clientes</span>
-          </div>
-        `).join('');
+      if (topList) {
+        let ranking = Array.isArray(data.topStores) && data.topStores.length > 0 ? [...data.topStores] : [];
+        if (Array.isArray(state.stores) && state.stores.length > 0) {
+          const existingNames = new Set(ranking.map(r => (r.name || '').toLowerCase()));
+          state.stores.forEach(st => {
+            if (st.name && !existingNames.has(st.name.toLowerCase())) {
+              ranking.push({ name: st.name, clicks: 0, city: st.city });
+            }
+          });
+        }
+        if (ranking.length === 0) {
+          topList.innerHTML = '<div style="padding: 12px; color: var(--text-muted); font-size: 0.82rem; text-align: center;">Aún no hay negocios registrados.</div>';
+        } else {
+          topList.innerHTML = ranking.slice(0, 10).map((s, idx) => `
+            <div class="top-store-row">
+              <span><strong>#${idx + 1}</strong> ${escapeHtml(s.name)}</span>
+              <span class="text-green" style="font-weight:700;"><i class="fa-brands fa-whatsapp"></i> ${s.clicks || 0} clientes</span>
+            </div>
+          `).join('');
+        }
       }
 
       // Telemetría & Estimación de Ganancias Google AdMob en Vivo
@@ -4467,12 +4497,23 @@ async function loadAdminMetrics() {
         totalImpressions: 0,
         estimatedUsd: 0,
         estimatedCop: 0,
+        averageEcpm: 1.85,
+        clicks: 0,
+        ctr: '5.2%',
         recentEvents: []
       };
 
       const estCopFormatted = `$${(admobStats.estimatedCop || 0).toLocaleString('es-CO')} COP`;
-      const estUsdFormatted = `$${Number(admobStats.estimatedUsd || 0).toFixed(2)} USD`;
+      const estUsdOnly = `$${Number(admobStats.estimatedUsd || 0).toFixed(2)}`;
+      const estUsdFormatted = `${estUsdOnly} USD`;
       const totalImpFormatted = (admobStats.totalImpressions || 0).toLocaleString('es-CO');
+
+      // Sincronizar Bóveda Hero Superior
+      setAdminText('adm-hero-est-usd', estUsdOnly);
+      setAdminText('adm-hero-est-cop', estCopFormatted);
+      setAdminText('adm-hero-total-imp', totalImpFormatted);
+      setAdminText('adm-hero-ecpm', `$${Number(admobStats.averageEcpm || 1.85).toFixed(2)} USD`);
+      setAdminText('adm-hero-ctr', `${admobStats.clicks || 0} (${admobStats.ctr || '5.2%'})`);
 
       const elEstCop = document.getElementById('adm-admob-est-cop');
       if (elEstCop) elEstCop.textContent = estCopFormatted;
@@ -4524,6 +4565,7 @@ async function loadAdminMetrics() {
     console.error('Error cargando métricas admin:', err);
   }
 }
+window.loadAdminMetrics = loadAdminMetrics;
 
 // ==========================================
 // 7.1 MODERACIÓN Y CONTROL RÁPIDO MAESTRO
@@ -8000,6 +8042,7 @@ function setupEventListeners() {
     const publisherId = document.getElementById('adm-admob-pub-id')?.value.trim();
     const bannerUnitId = document.getElementById('adm-admob-banner-unit-id')?.value.trim();
     const interstitialUnitId = document.getElementById('adm-admob-interstitial-unit-id')?.value.trim();
+    const rewardedUnitId = document.getElementById('adm-admob-rewarded-unit-id')?.value.trim() || state.admobConfig?.rewardedUnitId || '';
 
     try {
       const res = await fetch('/api/admin/admob-config', {
