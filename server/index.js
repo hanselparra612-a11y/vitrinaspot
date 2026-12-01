@@ -1135,8 +1135,10 @@ app.post('/api/auth/sso-spotplay', (req, res) => {
 
   const stores = db.getStores();
   // 1. Buscar si ya existe tienda vinculada por spotPlayUid o por email
+  const isOwnerUid = spotPlayUid === 'me' || spotPlayUid === 'user-1794726360816';
   let store = stores.find(s => 
     s.spotPlayUid === spotPlayUid || 
+    (isOwnerUid && (s.spotPlayUid === 'me' || s.spotPlayUid === 'user-1794726360816')) ||
     (email && s.email && s.email.toLowerCase() === email.toLowerCase())
   );
 

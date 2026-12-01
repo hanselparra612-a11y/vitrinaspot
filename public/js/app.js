@@ -410,8 +410,81 @@ async function handleSpotPlaySSO() {
 }
 window.handleSpotPlaySSO = handleSpotPlaySSO;
 
-// 🔐 Sincronización Automática SSO en Tiempo Real desde Spot Play (postMessage)
+// 🔐 Sincronización Automática SSO y Apertura Directa de Tienda desde Spot Play (postMessage)
+function resolveAndOpenCreatorStore(target) {
+  if (!target) return false;
+  const stores = Array.isArray(state.stores) ? state.stores : [];
+  if (stores.length === 0) {
+    state._pendingCreatorStoreTarget = target;
+    return false;
+  }
+
+  const rawStoreId = (target.storeId || '').trim();
+  const rawUid = (target.creatorUid || '').trim();
+  const rawEmail = (target.creatorEmail || '').trim().toLowerCase();
+  const rawWaDigits = (target.creatorWhatsapp || '').replace(/[^0-9]/g, '').slice(-10);
+  const rawName = (target.creatorName || '').trim().toLowerCase();
+  const isOwnerAlias =
+    rawUid === 'me' ||
+    rawUid === 'user-1794726360816' ||
+    rawEmail === 'leonardoescarlata6@gmail.com' ||
+    rawName === 'spot play' ||
+    rawName === 'leonardo';
+
+  let matched = null;
+
+  if (rawStoreId) {
+    matched = stores.find(s => s.id === rawStoreId || s.name?.toLowerCase() === rawStoreId.toLowerCase());
+  }
+  if (!matched && rawUid) {
+    matched = stores.find(s =>
+      s.spotPlayUid === rawUid ||
+      (isOwnerAlias && (s.spotPlayUid === 'me' || s.spotPlayUid === 'user-1794726360816'))
+    );
+  }
+  if (!matched && rawEmail) {
+    matched = stores.find(s => s.email && s.email.toLowerCase() === rawEmail);
+  }
+  if (!matched && rawWaDigits && rawWaDigits.length >= 7) {
+    matched = stores.find(s => (s.whatsapp || '').replace(/[^0-9]/g, '').slice(-10) === rawWaDigits);
+  }
+  if (!matched && rawName) {
+    matched = stores.find(s => s.name && s.name.toLowerCase().includes(rawName));
+  }
+  if (!matched && isOwnerAlias && stores.length > 0) {
+    matched = stores.find(s => s.id === 'store-1795407496512') || stores[0];
+  }
+
+  if (matched && typeof openStoreCatalog === 'function') {
+    state._pendingCreatorStoreTarget = null;
+    state._openedFromSpotPlayVideo = Boolean(target.fromVideo);
+    openStoreCatalog(matched.id);
+    const backBtn = document.getElementById('btn-back-from-catalog');
+    if (backBtn) {
+      const span = backBtn.querySelector('span');
+      if (span) {
+        span.textContent = target.fromVideo ? 'Volver al Video en Spot Play' : 'Volver al Feed';
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
 window.addEventListener('message', async (event) => {
+  if (event.data && event.data.type === 'SPOTPLAY_VIEW_CREATOR_STORE') {
+    resolveAndOpenCreatorStore(event.data);
+    return;
+  }
+  if (event.data && event.data.type === 'SPOTPLAY_OPEN_STORE') {
+    if (state.currentStore && typeof openStoreCatalog === 'function') {
+      state._openedFromSpotPlayVideo = false;
+      openStoreCatalog(state.currentStore.id);
+    } else if (event.data.uid) {
+      resolveAndOpenCreatorStore({ creatorUid: event.data.uid, fromVideo: false });
+    }
+    return;
+  }
   if (event.data && event.data.type === 'SPOTPLAY_AUTH_SYNC' && event.data.user) {
     const u = event.data.user;
     if (!u.id || u.id === 'guest') return;
@@ -616,6 +689,9 @@ async function loadStores() {
       }
       updateNavStoreUI();
       renderStoriesBar();
+      if (state._pendingCreatorStoreTarget) {
+        resolveAndOpenCreatorStore(state._pendingCreatorStoreTarget);
+      }
     }
   } catch (err) {
     console.error('Error cargando tiendas:', err);
@@ -5806,7 +5882,20 @@ function setupEventListeners() {
   });
 
   // Botones de vuelta
-  document.getElementById('btn-back-from-catalog')?.addEventListener('click', () => showView('feed-view'));
+  document.getElementById('btn-back-from-catalog')?.addEventListener('click', () => {
+    if (state._openedFromSpotPlayVideo && window.parent && window.parent !== window) {
+      state._openedFromSpotPlayVideo = false;
+      const backBtn = document.getElementById('btn-back-from-catalog');
+      const span = backBtn?.querySelector('span');
+      if (span) span.textContent = 'Volver al Feed';
+      showView('feed-view');
+      try {
+        window.parent.postMessage({ type: 'SPOTPLAY_NAVIGATE', tab: 'feed' }, '*');
+      } catch (e) {}
+      return;
+    }
+    showView('feed-view');
+  });
   document.getElementById('btn-back-from-saved')?.addEventListener('click', () => showView('feed-view'));
   document.getElementById('btn-back-from-seller')?.addEventListener('click', () => showView('feed-view'));
 
