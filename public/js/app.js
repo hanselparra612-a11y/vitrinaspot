@@ -1387,6 +1387,7 @@ function buildSingleProductCardHTML(video, idx) {
         <div class="reel-photos-slider" id="slider-${uid}" data-id="${video.id}">
           ${photos.map((pUrl, pIdx) => `
           <div class="reel-photo-slide" data-idx="${pIdx}">
+            <div class="reel-photo-ambient-bg" style="background-image: url('${pUrl}');"></div>
             <img id="photo-${uid}-${pIdx}" class="reel-hero-photo" src="${pUrl}" alt="${escapeHtml(video.title)} - Foto ${pIdx + 1}" loading="${pIdx === 0 ? 'eager' : 'lazy'}" decoding="async" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80';">
           </div>
           `).join('')}
@@ -6580,6 +6581,7 @@ function setupEventListeners() {
     screenBox.innerHTML = `
       <div class="mockup-card-container">
         <div class="mockup-media-viewport" id="mockup-viewport" title="Toca para pasar a la siguiente foto">
+          <div class="reel-photo-ambient-bg" id="mockup-ambient-bg" style="background-image: url('${mockupPhotoList[0]}');"></div>
           <img id="mockup-photo-display" src="${mockupPhotoList[0]}" alt="Vista previa SPOT">
         </div>
         ${counterBadgeHtml}
@@ -6613,8 +6615,10 @@ function setupEventListeners() {
       if (mockupPhotoList.length <= 1) return;
       mockupCurrentPhotoIdx = (mockupCurrentPhotoIdx + 1) % mockupPhotoList.length;
       const img = document.getElementById('mockup-photo-display');
+      const amb = document.getElementById('mockup-ambient-bg');
       const counter = document.getElementById('mockup-counter-badge');
       if (img) img.src = mockupPhotoList[mockupCurrentPhotoIdx];
+      if (amb) amb.style.backgroundImage = `url('${mockupPhotoList[mockupCurrentPhotoIdx]}')`;
       if (counter) counter.textContent = `${mockupCurrentPhotoIdx + 1} / ${mockupPhotoList.length}`;
       const dots = screenBox.querySelectorAll('.mockup-dot');
       dots.forEach((dot, idx) => {
