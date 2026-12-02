@@ -310,10 +310,10 @@ function getPublicShareUrl(path = '') {
   if (path.startsWith('?store=')) {
     return `${base}/${path}`;
   }
-  // Si es enlace a un producto específico (?v=...), usar ?vitrina_spot= para no chocar con ?v= de videos en Spot Play
+  // Si es enlace a un producto específico (?v=...), usar ruta Open Graph /v/:id para mostrar foto real del producto en WhatsApp
   if (path.startsWith('?v=')) {
     const spotId = path.replace(/^\?v=/, '');
-    return `${base}/?vitrina_spot=${spotId}`;
+    return `${base}/v/${encodeURIComponent(spotId)}`;
   }
   if (path.startsWith('?')) return `${base}/${path}`;
   if (path.startsWith('#')) return `${base}/${path}`;
@@ -321,6 +321,32 @@ function getPublicShareUrl(path = '') {
   return `${base}/${path}`;
 }
 window.getPublicShareUrl = getPublicShareUrl;
+
+// 🛍️ Enlace Open Graph enriquecido con foto real, título, precio y tienda para WhatsApp (Cuadrícula, Feed, Catálogo y Guardados)
+function buildVitrinaProductShareUrl(video, store) {
+  const base = getOfficialSpotPlayBaseUrl();
+  if (!video || !video.id) return `${base}/#vitrina`;
+  const formattedPrice = (video.priceFormatted && video.priceFormatted !== '$0 COP')
+    ? video.priceFormatted
+    : (Number(video.price) > 0 ? ('$' + Number(video.price).toLocaleString('es-CO') + ' COP') : 'Precio a Convenir');
+  const storeName = store?.name || video.storeName || 'Spot Vitrina';
+  const qs = new URLSearchParams();
+  if (video.title) qs.set('p', String(video.title).trim());
+  if (formattedPrice) qs.set('pr', formattedPrice);
+  if (storeName) qs.set('a', String(storeName).trim());
+  return `${base}/v/${encodeURIComponent(video.id)}?${qs.toString()}`;
+}
+window.buildVitrinaProductShareUrl = buildVitrinaProductShareUrl;
+
+function buildVitrinaWhatsAppMessage(video, store) {
+  const formattedPrice = (video?.priceFormatted && video.priceFormatted !== '$0 COP')
+    ? video.priceFormatted
+    : (Number(video?.price) > 0 ? ('$' + Number(video.price).toLocaleString('es-CO') + ' COP') : 'Precio a Convenir');
+  const storeName = store?.name || video?.storeName || '';
+  const productUrl = buildVitrinaProductShareUrl(video, store);
+  return `¡Hola ${storeName}! Me interesa este producto visto en Spot Vitrina:\n\n🛍️ *${video?.title || 'Producto'}*\n💰 *${formattedPrice}*\n📍 *${video?.city || 'Colombia'}*\n\n👉 Ver producto: ${productUrl}`;
+}
+window.buildVitrinaWhatsAppMessage = buildVitrinaWhatsAppMessage;
 
 // 📲 Puente Universal para Copiar y Compartir (funciona 100% dentro de iframe, móvil y PC)
 function universalCopyText(text, successMsg = '📋 ¡Enlace copiado al portapapeles!') {
@@ -1371,8 +1397,8 @@ function buildSingleProductCardHTML(video, idx) {
   const formattedPrice = (video.priceFormatted && video.priceFormatted !== '$0 COP') 
     ? video.priceFormatted 
     : (Number(video.price) > 0 ? ('$' + Number(video.price).toLocaleString('es-CO') + ' COP') : 'Precio a Convenir');
-  const videoDirectUrl = `https://spotplay-lime.vercel.app/v/${encodeURIComponent(video.id)}`;
-  const rawWaMsg = `¡Hola ${store.name || ''}! Me interesa este producto visto en la Vitrina:\n\n🛍️ *${video.title}*\n💰 *${formattedPrice}*\n📍 *${video.city || 'Colombia'}*\n\n👉 Enlace: ${videoDirectUrl}`;
+  const videoDirectUrl = buildVitrinaProductShareUrl(video, store);
+  const rawWaMsg = buildVitrinaWhatsAppMessage(video, store);
   const msg = encodeURIComponent(rawWaMsg);
   const waLink = 'https://wa.me/' + waClean + '?text=' + msg;
   const tgLink = getTelegramLink(store.telegram || video.storeTelegram, rawWaMsg);
@@ -1966,8 +1992,7 @@ function renderGridFeed() {
     if (waClean.length === 10 && !waClean.startsWith('57')) {
       waClean = `57${waClean}`;
     }
-    const videoDirectUrl = getPublicShareUrl(`?v=${video.id}`);
-    const rawWaMsg = `¡Hola! Me interesa este producto, ¿sigue disponible?\n\n${videoDirectUrl}`;
+    const rawWaMsg = buildVitrinaWhatsAppMessage(video, store);
     const waLink = `https://wa.me/${waClean}?text=${encodeURIComponent(rawWaMsg)}`;
 
     return `
@@ -3657,8 +3682,7 @@ function openCatalogProductSheet(video, store) {
   if (waClean.length === 10 && !waClean.startsWith('57')) {
     waClean = `57${waClean}`;
   }
-  const videoDirectUrl = getPublicShareUrl(`?v=${video.id}`);
-  const rawMsg = `¡Hola ${store?.name || 'amigos'}! Vi este producto en su catálogo de la Vitrina y me gustaría comprarlo:\n\n*${video.title}*\nPrecio: ${video.priceFormatted || `$${(video.price||0).toLocaleString('es-CO')}`}\n\n👉 Enlace: ${videoDirectUrl}`;
+  const rawMsg = buildVitrinaWhatsAppMessage(video, store);
   const sheetWaBtn = document.getElementById('btn-sheet-whatsapp');
   if (sheetWaBtn) {
     sheetWaBtn.href = `https://wa.me/${waClean}?text=${encodeURIComponent(rawMsg)}`;
@@ -3797,11 +3821,11 @@ async function openSavedView() {
 
   grid.className = 'saved-grid';
   grid.innerHTML = savedList.map(v => {
-    const waPhone = v.whatsapp || (state.stores.find(s => s.id === v.storeId)?.whatsapp) || '+573124567890';
-    const savedShareUrl = getPublicShareUrl(`?v=${v.id}`);
-    const savedWaMsg = `¡Hola! Me interesa este producto, ¿sigue disponible?\n\n${savedShareUrl}`;
+    const savedStore = state.stores.find(s => s.id === v.storeId) || { name: v.storeName || 'Spot Vitrina', whatsapp: v.whatsapp };
+    const waPhone = v.whatsapp || savedStore?.whatsapp || '+573124567890';
+    const savedWaMsg = buildVitrinaWhatsAppMessage(v, savedStore);
     const waText = encodeURIComponent(savedWaMsg);
-    const waLink = `https://api.whatsapp.com/send?phone=${waPhone.replace(/[^0-9]/g, '')}&text=${waText}`;
+    const waLink = `https://wa.me/${waPhone.replace(/[^0-9]/g, '')}?text=${waText}`;
 
     return `
       <div class="saved-product-card" data-video-id="${v.id}">
