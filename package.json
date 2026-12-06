@@ -8,6 +8,7 @@
     "dev": "node server/index.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1185.0",
     "@resvg/resvg-js": "^2.6.2",
     "cors": "^2.8.5",
     "express": "^4.21.1",
