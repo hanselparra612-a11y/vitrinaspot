@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import multer from 'multer';
 import convert from 'heic-convert';
 import { db } from './db.js';
+import { isR2Configured, uploadFileToR2 } from './r2.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -98,6 +99,31 @@ function fileToDataUriIfReasonable(filePath, maxBytes = 850 * 1024) {
     console.error('⚠️ Error convirtiendo archivo a Data URI:', err.message);
   }
   return null;
+}
+
+// Helper unificado: convierte HEIC, sube a Cloudflare R2 si está configurado, o usa respaldo DataURI/local
+async function persistUploadedImage(rawFilePath) {
+  const finalPath = await ensureJpegCompatible(rawFilePath);
+  const r2Url = await uploadFileToR2(finalPath, 'photos');
+  if (r2Url) {
+    try { fs.unlinkSync(finalPath); } catch (e) {}
+    return r2Url;
+  }
+  const dataUri = fileToDataUriIfReasonable(finalPath);
+  return dataUri || `/uploads/thumbnails/${path.basename(finalPath)}`;
+}
+
+// Helper unificado: sube video a Cloudflare R2 si está configurado, o usa stream local
+async function persistUploadedVideo(videoFile) {
+  if (!videoFile) return null;
+  if (isR2Configured()) {
+    const r2Url = await uploadFileToR2(videoFile.path, 'videos', videoFile.mimetype);
+    if (r2Url) {
+      try { fs.unlinkSync(videoFile.path); } catch (e) {}
+      return r2Url;
+    }
+  }
+  return `/api/stream/${videoFile.filename}`;
 }
 
 [uploadsDir, videosDir, thumbsDir].forEach(dir => {
@@ -581,10 +607,7 @@ app.post('/api/videos', upload.fields([
     for (const fName of photoFields) {
       if (req.files && req.files[fName] && req.files[fName].length > 0) {
         const fileObj = req.files[fName][0];
-        const finalPath = await ensureJpegCompatible(fileObj.path);
-        const finalFilename = path.basename(finalPath);
-        const dataUri = fileToDataUriIfReasonable(finalPath);
-        detailPhotos.push(dataUri || `/uploads/thumbnails/${finalFilename}`);
+        detailPhotos.push(await persistUploadedImage(fileObj.path));
       }
     }
 
@@ -770,6 +793,8 @@ app.post('/api/videos', upload.fields([
       db.updateStore(store.id, { hasSpot: true, spotExpiresAt: boostExpiry, boostLevel: store.boostLevel });
     }
 
+    const uploadedVideoUrl = await persistUploadedVideo(videoFile);
+
     const newVideo = {
       id: `vid-${Date.now()}`,
       storeId: store.id,
@@ -793,7 +818,7 @@ app.post('/api/videos', upload.fields([
       giftsCount: 140,
       keywords: keywords || '',
       promoBadge: promoBadge && promoBadge !== 'none' ? promoBadge : null,
-      videoUrl: videoFile ? `/api/stream/${videoFile.filename}` : null,
+      videoUrl: uploadedVideoUrl,
       thumbnailUrl: defaultThumb,
       detailPhotos,
       photos: detailPhotos,
@@ -996,10 +1021,7 @@ app.post('/api/videos/:id/fix-rejected', upload.fields([
       const fName = photoFields[i];
       if (req.files && req.files[fName] && req.files[fName].length > 0) {
         const fileObj = req.files[fName][0];
-        const finalPath = await ensureJpegCompatible(fileObj.path);
-        const finalFilename = path.basename(finalPath);
-        const dataUri = fileToDataUriIfReasonable(finalPath);
-        detailPhotos[i] = dataUri || `/uploads/thumbnails/${finalFilename}`;
+        detailPhotos[i] = await persistUploadedImage(fileObj.path);
       }
     }
 
@@ -1031,9 +1053,7 @@ app.post('/api/videos/:id/fix-rejected', upload.fields([
 app.post('/api/upload-photo', upload.single('photo'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'Debes seleccionar una imagen.' });
-    const finalPath = await ensureJpegCompatible(req.file.path);
-    const dataUri = fileToDataUriIfReasonable(finalPath);
-    const photoUrl = dataUri || `/uploads/thumbnails/${path.basename(finalPath)}`;
+    const photoUrl = await persistUploadedImage(req.file.path);
     res.json({ success: true, photoUrl });
   } catch (err) {
     console.error('Error al subir foto:', err);
@@ -1048,9 +1068,7 @@ app.post('/api/videos/:id/photos', upload.single('photo'), async (req, res) => {
     if (!video) return res.status(404).json({ error: 'Video no encontrado.' });
     if (!req.file) return res.status(400).json({ error: 'Debes seleccionar una imagen.' });
 
-    const finalPath = await ensureJpegCompatible(req.file.path);
-    const dataUri = fileToDataUriIfReasonable(finalPath);
-    const photoUrl = dataUri || `/uploads/thumbnails/${path.basename(finalPath)}`;
+    const photoUrl = await persistUploadedImage(req.file.path);
     const photos = Array.isArray(video.detailPhotos) ? [...video.detailPhotos] : [];
     const index = parseInt(req.body.index, 10);
 
@@ -1479,9 +1497,7 @@ const handleStoreUpdate = async (req, res) => {
   }
 
   if (req.file) {
-    const finalPath = await ensureJpegCompatible(req.file.path);
-    const dataUri = fileToDataUriIfReasonable(finalPath);
-    updates.avatar = dataUri || `/uploads/thumbnails/${path.basename(finalPath)}`;
+    updates.avatar = await persistUploadedImage(req.file.path);
   }
   const updated = db.updateStore(storeId, updates);
   res.json({ success: true, store: updated });
@@ -1517,9 +1533,7 @@ app.delete('/api/stores/:id', (req, res) => {
 // Endpoint exclusivo para cambiar foto de perfil rápidamente
 app.post('/api/stores/:id/avatar', upload.single('avatar'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No se envió ninguna foto.' });
-  const finalPath = await ensureJpegCompatible(req.file.path);
-  const dataUri = fileToDataUriIfReasonable(finalPath);
-  const avatarUrl = dataUri || `/uploads/thumbnails/${path.basename(finalPath)}`;
+  const avatarUrl = await persistUploadedImage(req.file.path);
   const updated = db.updateStore(req.params.id, { avatar: avatarUrl });
   if (!updated) return res.status(404).json({ error: 'Tienda no encontrada.' });
   res.json({ success: true, avatar: avatarUrl, store: updated });
@@ -1937,6 +1951,9 @@ if (!process.env.VERCEL) app.listen(PORT, '0.0.0.0', () => {
     console.log(`   - Local:    http://localhost:${PORT}`);
     console.log(`   - En Red:   http://192.168.1.10:${PORT}`);
     console.log(`   - Admin:    http://localhost:${PORT}/admin`);
+    console.log(isR2Configured()
+      ? '☁️ [R2] Cloudflare R2 activo para fotos y videos de VitrinaSpot.'
+      : 'ℹ️ [R2] Variables R2_* no detectadas; usando respaldo PostgreSQL/local.');
     console.log(`=======================================================`);
   });
 }
