@@ -2112,6 +2112,12 @@ function trackAdMobImpression(type = 'feed') {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type })
   }).catch(() => {});
+
+  if (type === 'interstitial' && window.parent && window.parent !== window) {
+    try {
+      window.parent.postMessage({ type: 'SPOTPLAY_TRIGGER_ADMOB_INTERSTITIAL', source: 'vitrina' }, '*');
+    } catch (e) {}
+  }
 }
 window.trackAdMobImpression = trackAdMobImpression;
 

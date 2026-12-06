@@ -1060,12 +1060,12 @@ class Database {
     if (!this.data.config.admob) {
       this.data.config.admob = {
         enabled: true,
-        publisherId: "ca-pub-3940256099942544",
+        publisherId: "ca-pub-1342852342484795",
         feedAdFrequency: 6,
         interstitialOnUpload: true,
-        testMode: true,
-        bannerUnitId: "ca-app-pub-3940256099942544/6300978111",
-        interstitialUnitId: "ca-app-pub-3940256099942544/1033173712"
+        testMode: false,
+        bannerUnitId: "ca-app-pub-1342852342484795/5037923734",
+        interstitialUnitId: "ca-app-pub-1342852342484795/7081458138"
       };
     }
     // Asegurar purga de campos obsoletos
