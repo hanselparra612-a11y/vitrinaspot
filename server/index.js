@@ -1218,14 +1218,9 @@ app.post('/api/stores', (req, res) => {
   }
 
   if (existing) {
-    // Si ya existe, actualizamos el nombre si cambió y devolvemos la sesión
-    existing.name = trimmedName;
-    existing.city = targetCity;
-    if (cleanEmail) existing.email = cleanEmail;
-    if (telegram !== undefined) existing.telegram = telegram.trim();
-    if (primaryChat !== undefined) existing.primaryChat = primaryChat;
-    db.save();
-    return res.json({ success: true, store: existing, message: 'Ya existía una tienda con este WhatsApp. Has iniciado sesión.' });
+    return res.status(409).json({
+      error: 'Ya existe una tienda registrada con este número de WhatsApp. Por seguridad, inicia sesión en "Ya tengo tienda" con tu contraseña o registra otro número.'
+    });
   }
 
   const newStore = db.createStore({

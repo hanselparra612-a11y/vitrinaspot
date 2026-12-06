@@ -489,7 +489,12 @@ async function handleSpotPlaySSO() {
       }
       const cleanUrl = window.location.pathname + (urlParams.get('v') ? `?v=${urlParams.get('v')}` : '');
       window.history.replaceState({}, document.title, cleanUrl);
-    } else if (data.needsRegistration) {
+    } else if (res.ok && data.exists === false) {
+      // Usuario nuevo en Spot Play sin tienda aún: limpiar cualquier tienda previa en este navegador
+      state.currentStore = null;
+      localStorage.removeItem('vitrina_current_store_id');
+      updateNavStoreUI();
+      if (data.needsRegistration) {
       const modal = document.getElementById('modal-sso-activate-store');
       if (modal) {
         const uidInput = document.getElementById('sso-user-uid');
@@ -511,6 +516,7 @@ async function handleSpotPlaySSO() {
           storeNameInput.value = creatorName || '';
         }
         modal.style.display = 'flex';
+      }
       }
     }
   } catch (err) {
@@ -638,6 +644,10 @@ window.addEventListener('message', async (event) => {
         if (typeof showToast === 'function') {
           showToast(`✨ ¡Bienvenido, ${data.store.name}! Sincronizado con Spot Play.`);
         }
+      } else if (res.ok && data.exists === false) {
+        state.currentStore = null;
+        localStorage.removeItem('vitrina_current_store_id');
+        updateNavStoreUI();
       }
     } catch (e) {
       console.warn('Sync auth postMessage error:', e);
