@@ -529,50 +529,80 @@ async function handleSpotPlaySSO() {
 window.handleSpotPlaySSO = handleSpotPlaySSO;
 
 // 🔐 Sincronización Automática SSO y Apertura Directa de Tienda desde Spot Play (postMessage)
-function resolveAndOpenCreatorStore(target) {
+async function resolveAndOpenCreatorStore(target) {
   if (!target) return false;
-  const stores = Array.isArray(state.stores) ? state.stores : [];
+  let stores = Array.isArray(state.stores) ? state.stores : [];
+  if (stores.length === 0) {
+    try {
+      const res = await fetch(`/api/stores?_t=${Date.now()}`);
+      if (res.ok) {
+        const fresh = await res.json();
+        if (Array.isArray(fresh)) {
+          state.stores = fresh;
+          stores = fresh;
+        }
+      }
+    } catch (e) {}
+  }
   if (stores.length === 0) {
     state._pendingCreatorStoreTarget = target;
     return false;
   }
 
-  const rawStoreId = (target.storeId || '').trim();
-  const rawUid = (target.creatorUid || '').trim();
-  const rawEmail = (target.creatorEmail || '').trim().toLowerCase();
-  const rawWaDigits = (target.creatorWhatsapp || '').replace(/[^0-9]/g, '').slice(-10);
-  const rawName = (target.creatorName || '').trim().toLowerCase();
-  const isOwnerAlias =
-    rawUid === 'me' ||
-    rawUid === 'user-1794726360816' ||
-    rawEmail === 'leonardoescarlata6@gmail.com' ||
-    rawName === 'spot play' ||
-    rawName === 'leonardo';
+  const findMatch = (list) => {
+    const rawStoreId = (target.storeId || '').trim();
+    const rawUid = (target.creatorUid || '').trim();
+    const rawEmail = (target.creatorEmail || '').trim().toLowerCase();
+    const rawWaDigits = (target.creatorWhatsapp || '').replace(/[^0-9]/g, '').slice(-10);
+    const rawName = (target.creatorName || '').trim().toLowerCase();
+    const isOwnerAlias =
+      rawUid === 'me' ||
+      rawUid === 'user-1794726360816' ||
+      rawEmail === 'leonardoescarlata6@gmail.com' ||
+      rawName === 'spot play' ||
+      rawName === 'leonardo';
 
-  let matched = null;
+    let found = null;
+    if (rawStoreId) {
+      found = list.find(s => s.id === rawStoreId || s.name?.toLowerCase() === rawStoreId.toLowerCase());
+    }
+    if (!found && rawUid) {
+      found = list.find(s =>
+        s.spotPlayUid === rawUid ||
+        (isOwnerAlias && (s.spotPlayUid === 'me' || s.spotPlayUid === 'user-1794726360816'))
+      );
+    }
+    if (!found && rawEmail) {
+      found = list.find(s => s.email && s.email.toLowerCase() === rawEmail);
+    }
+    if (!found && rawWaDigits && rawWaDigits.length >= 7) {
+      found = list.find(s => (s.whatsapp || '').replace(/[^0-9]/g, '').slice(-10) === rawWaDigits);
+    }
+    if (!found && rawName && rawName.length >= 3) {
+      found =
+        list.find(s => s.name && s.name.trim().toLowerCase() === rawName) ||
+        list.find(s => s.name && s.name.toLowerCase().includes(rawName));
+    }
+    if (!found && isOwnerAlias && !rawEmail && !rawWaDigits && list.length > 0) {
+      found = list.find(s => s.id === 'store-1795407496512') || list[0];
+    }
+    return found;
+  };
 
-  if (rawStoreId) {
-    matched = stores.find(s => s.id === rawStoreId || s.name?.toLowerCase() === rawStoreId.toLowerCase());
-  }
-  if (!matched && rawUid) {
-    matched = stores.find(s =>
-      s.spotPlayUid === rawUid ||
-      (isOwnerAlias && (s.spotPlayUid === 'me' || s.spotPlayUid === 'user-1794726360816'))
-    );
-  }
-  if (!matched && rawEmail) {
-    matched = stores.find(s => s.email && s.email.toLowerCase() === rawEmail);
-  }
-  if (!matched && rawWaDigits && rawWaDigits.length >= 7) {
-    matched = stores.find(s => (s.whatsapp || '').replace(/[^0-9]/g, '').slice(-10) === rawWaDigits);
-  }
-  if (!matched && rawName && rawName.length >= 3) {
-    matched =
-      stores.find(s => s.name && s.name.trim().toLowerCase() === rawName) ||
-      stores.find(s => s.name && s.name.toLowerCase().includes(rawName));
-  }
-  if (!matched && isOwnerAlias && !rawEmail && !rawWaDigits && stores.length > 0) {
-    matched = stores.find(s => s.id === 'store-1795407496512') || stores[0];
+  let matched = findMatch(stores);
+
+  // Si la tienda acaba de ser creada y aún no estaba en caché local, recargar lista fresca del servidor
+  if (!matched) {
+    try {
+      const res = await fetch(`/api/stores?_t=${Date.now()}`);
+      if (res.ok) {
+        const fresh = await res.json();
+        if (Array.isArray(fresh)) {
+          state.stores = fresh;
+          matched = findMatch(fresh);
+        }
+      }
+    } catch (e) {}
   }
 
   if (matched && typeof openStoreCatalog === 'function') {
