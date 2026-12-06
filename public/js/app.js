@@ -8232,7 +8232,7 @@ function setupEventListeners() {
     let spotOrigin = (new URLSearchParams(window.location.search)).get('spotplay_origin') || localStorage.getItem('spotplay_origin_url');
     if (!spotOrigin) {
       const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      spotOrigin = isLocal ? 'http://localhost:5173' : 'https://changelog-heat-consultant-renewal.trycloudflare.com';
+      spotOrigin = isLocal ? 'http://localhost:5173' : 'https://spotplay-lime.vercel.app';
     }
     window.open(spotOrigin + '/#admin', '_blank');
   });
