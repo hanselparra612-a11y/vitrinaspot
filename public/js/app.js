@@ -6572,6 +6572,7 @@ function setupEventListeners() {
     const storeAvatar = state.currentStore?.avatar || 'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=100&auto=format&fit=crop&q=80';
     const titleVal = document.getElementById('upload-title')?.value.trim() || 'Título de tu producto o servicio';
     const priceNum = Number(document.getElementById('upload-price')?.value || 0);
+    const prodCurrency = document.getElementById('upload-currency')?.value || 'COP';
     const priceText = priceNum > 0 ? (prodCurrency === 'USD' ? `${priceNum.toLocaleString('en-US')} USD` : `${priceNum.toLocaleString('es-CO')} COP`) : 'Precio a Convenir';
 
     // Domicilio
