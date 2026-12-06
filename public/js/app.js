@@ -563,10 +563,12 @@ function resolveAndOpenCreatorStore(target) {
   if (!matched && rawWaDigits && rawWaDigits.length >= 7) {
     matched = stores.find(s => (s.whatsapp || '').replace(/[^0-9]/g, '').slice(-10) === rawWaDigits);
   }
-  if (!matched && rawName) {
-    matched = stores.find(s => s.name && s.name.toLowerCase().includes(rawName));
+  if (!matched && rawName && rawName.length >= 3) {
+    matched =
+      stores.find(s => s.name && s.name.trim().toLowerCase() === rawName) ||
+      stores.find(s => s.name && s.name.toLowerCase().includes(rawName));
   }
-  if (!matched && isOwnerAlias && stores.length > 0) {
+  if (!matched && isOwnerAlias && !rawEmail && !rawWaDigits && stores.length > 0) {
     matched = stores.find(s => s.id === 'store-1795407496512') || stores[0];
   }
 
