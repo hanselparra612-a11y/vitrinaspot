@@ -1,4 +1,3 @@
 # Google AdMob Official Authorized Digital Sellers (app-ads.txt)
-# VitrinaSpot Colombia - https://vitrinaspot.onrender.com/
-# Sustituye 'pub-3940256099942544' por tu ID oficial de Publisher de Google AdMob cuando pases a producción.
-google.com, pub-3940256099942544, DIRECT, f08c47fec0942fa0
+# Spot Play & VitrinaSpot Colombia
+google.com, pub-1342852342484795, DIRECT, f08c47fec0942fa0
