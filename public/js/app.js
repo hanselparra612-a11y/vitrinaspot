@@ -618,6 +618,11 @@ async function resolveAndOpenCreatorStore(target) {
     }
     return true;
   }
+  state._pendingCreatorStoreTarget = null;
+  if (typeof showView === 'function') showView('feed-view');
+  if (typeof showToast === 'function') {
+    showToast('ℹ️ Este creador aún no tiene una tienda activa en Spot Vitrina.');
+  }
   return false;
 }
 
