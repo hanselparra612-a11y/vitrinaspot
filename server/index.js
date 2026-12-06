@@ -1167,7 +1167,7 @@ app.get('/api/stores/:id', (req, res) => {
 
 // Registrar nueva tienda de negocio
 app.post('/api/stores', (req, res) => {
-  const { name, whatsapp, email, city, password, acceptedRules, telegram, primaryChat } = req.body;
+  const { name, whatsapp, email, city, password, acceptedRules, telegram, primaryChat, spotPlayUid } = req.body;
   if (!name || !whatsapp) {
     return res.status(400).json({ error: 'Nombre de tienda y WhatsApp son obligatorios.' });
   }
@@ -1223,6 +1223,7 @@ app.post('/api/stores', (req, res) => {
     });
   }
 
+  const cleanSpotUid = (spotPlayUid && spotPlayUid !== 'guest') ? String(spotPlayUid).trim() : null;
   const newStore = db.createStore({
     name: trimmedName,
     whatsapp: cleanWhatsApp,
@@ -1231,6 +1232,7 @@ app.post('/api/stores', (req, res) => {
     password: password || '123',
     telegram: telegram ? telegram.trim() : '',
     primaryChat: primaryChat || 'whatsapp',
+    spotPlayUid: cleanSpotUid,
     acceptedRules: true
   });
 
@@ -1239,7 +1241,7 @@ app.post('/api/stores', (req, res) => {
 
 // Iniciar sesión en tienda existente con WhatsApp y contraseña
 app.post('/api/stores/login', (req, res) => {
-  const { whatsapp, password } = req.body;
+  const { whatsapp, password, spotPlayUid } = req.body;
   if (!whatsapp) {
     return res.status(400).json({ error: 'Por favor ingresa tu número de WhatsApp.' });
   }
@@ -1257,6 +1259,13 @@ app.post('/api/stores/login', (req, res) => {
 
   if (password && store.password && store.password !== password) {
     return res.status(401).json({ error: 'Contraseña incorrecta para esta tienda.' });
+  }
+
+  // Vincular automáticamente el UID de Spot Play para que la tienda quede abierta al volver a entrar
+  const cleanSpotUid = (spotPlayUid && spotPlayUid !== 'guest') ? String(spotPlayUid).trim() : '';
+  if (cleanSpotUid && store.spotPlayUid !== cleanSpotUid) {
+    db.updateStore(store.id, { spotPlayUid: cleanSpotUid });
+    store.spotPlayUid = cleanSpotUid;
   }
 
   const cfg = db.getConfig();

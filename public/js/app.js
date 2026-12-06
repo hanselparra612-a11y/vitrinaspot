@@ -463,6 +463,9 @@ async function handleSpotPlaySSO() {
 
   if (!isSSO || !spotPlayUid) return;
 
+  state.spotPlayUid = spotPlayUid;
+  try { sessionStorage.setItem('spotplay_active_uid', spotPlayUid); } catch (e) {}
+
   const creatorName = urlParams.get('name') || '';
   const creatorAvatar = urlParams.get('avatar') || '';
   const creatorEmail = urlParams.get('email') || '';
@@ -627,6 +630,8 @@ window.addEventListener('message', async (event) => {
   if (event.data && event.data.type === 'SPOTPLAY_AUTH_SYNC' && event.data.user) {
     const u = event.data.user;
     if (!u.id || u.id === 'guest') return;
+    state.spotPlayUid = u.id;
+    try { sessionStorage.setItem('spotplay_active_uid', u.id); } catch (e) {}
     try {
       const res = await fetch('/api/auth/sso-spotplay', {
         method: 'POST',
@@ -7297,10 +7302,11 @@ function setupEventListeners() {
     }
 
     try {
+      const activeSpotUid = state.spotPlayUid || (() => { try { return sessionStorage.getItem('spotplay_active_uid') || ''; } catch (e) { return ''; } })();
       const res = await fetch('/api/stores', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, whatsapp, email, city, password, acceptedRules: true })
+        body: JSON.stringify({ name, whatsapp, email, city, password, acceptedRules: true, spotPlayUid: activeSpotUid })
       });
       const data = await res.json();
       if (res.ok) {
@@ -7353,10 +7359,11 @@ function setupEventListeners() {
     }
 
     try {
+      const activeSpotUid = state.spotPlayUid || (() => { try { return sessionStorage.getItem('spotplay_active_uid') || ''; } catch (e) { return ''; } })();
       const res = await fetch('/api/stores/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ whatsapp, password })
+        body: JSON.stringify({ whatsapp, password, spotPlayUid: activeSpotUid })
       });
       const data = await res.json();
       if (res.ok) {
