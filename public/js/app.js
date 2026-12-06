@@ -287,7 +287,7 @@ function setupAdminSecretTriggers() {
 
 // Generador de enlaces públicos permanentes hacia Spot Play & Vitrina (Vercel Oficial)
 function getOfficialSpotPlayBaseUrl() {
-  const DEFAULT_PROD = 'https://spotplay-lime.vercel.app';
+  const DEFAULT_PROD = 'https://www.spotplayapp.com';
   try {
     const paramOrigin = new URLSearchParams(window.location.search).get('spotplay_origin');
     if (paramOrigin && !paramOrigin.includes('localhost') && !paramOrigin.includes('127.0.0.1')) {
@@ -8232,7 +8232,7 @@ function setupEventListeners() {
     let spotOrigin = (new URLSearchParams(window.location.search)).get('spotplay_origin') || localStorage.getItem('spotplay_origin_url');
     if (!spotOrigin) {
       const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      spotOrigin = isLocal ? 'http://localhost:5173' : 'https://spotplay-lime.vercel.app';
+      spotOrigin = isLocal ? 'http://localhost:5173' : 'https://www.spotplayapp.com';
     }
     window.open(spotOrigin + '/#admin', '_blank');
   });
