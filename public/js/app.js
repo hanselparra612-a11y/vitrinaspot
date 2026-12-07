@@ -738,25 +738,19 @@ function renderDynamicPlansUI() {
     state.currentStore.hasMembership &&
     (!state.currentStore.membershipExpiresAt || new Date(state.currentStore.membershipExpiresAt) > new Date())
   );
-  const isLocked = !isMemActive && storeCount >= freeQuota;
-  const freeRem = Math.max(0, freeQuota - storeCount);
+  const isLocked = false;
+  const freeRem = Infinity;
 
-  // Mostrar u ocultar banner de cupo completado
+  // Mostrar u ocultar banner de cupo completado (desactivado en modo publicaciones ilimitadas)
   const lockedBanner = document.getElementById('upload-free-quota-locked-banner');
   if (lockedBanner) {
-    lockedBanner.style.display = isLocked ? 'flex' : 'none';
-    if (isLocked) {
-      const lockStrong = lockedBanner.querySelector('strong');
-      if (lockStrong) lockStrong.textContent = `🔒 Cupo Gratuito Alcanzado (${storeCount} de ${freeQuota} Spots Usados)`;
-      const lockP = lockedBanner.querySelector('p');
-      if (lockP) lockP.innerHTML = `Has utilizado todos tus ${freeQuota} spots gratuitos con carrusel de fotos. Si deseas ampliar el cupo de tu vitrina, contacta a soporte.`;
-    }
+    lockedBanner.style.display = 'none';
   }
 
   // Actualizar dinámicamente el botón de registro de invitados
   const guestRegBtn = document.getElementById('btn-guest-register-trigger');
   if (guestRegBtn) {
-    guestRegBtn.innerHTML = `<i class="fa-solid fa-store"></i> Crear Mi Tienda Gratis (${freeQuota} SPOTS GRATIS)`;
+    guestRegBtn.innerHTML = `<i class="fa-solid fa-store"></i> Crear Mi Tienda Gratis (SPOTS ILIMITADOS)`;
   }
 
   if (c1) {
@@ -1819,7 +1813,7 @@ function renderContinuousFeed() {
                       <i class="fa-solid fa-camera"></i> 1/5
                     </span>
                     <span class="phone-spot-badge-quota">
-                      ${Number(state.pricing?.free_spots_quota) || 100} SPOTS $0
+                      SPOTS ILIMITADOS $0
                     </span>
                   </div>
 
@@ -1891,7 +1885,7 @@ function renderContinuousFeed() {
           ` : `
           <button type="button" class="btn-welcome-cta" onclick="handleWelcomeHookCTA()">
             <i class="fa-solid fa-store"></i>
-            <span>Crear Mi Tienda Gratis (${Number(state.pricing?.free_spots_quota) || 100} SPOTS $0 COP)</span>
+            <span>Crear Mi Tienda Gratis (SPOTS ILIMITADOS $0 COP)</span>
             <i class="fa-solid fa-arrow-right cta-arrow"></i>
           </button>
           <div class="welcome-secondary-actions-row">
@@ -4095,25 +4089,16 @@ async function openSellerPanel() {
       quotaBadge.style.color = '#c084fc';
       quotaBadge.style.borderColor = 'rgba(168,85,247,0.4)';
       quotaBadge.innerHTML = `<i class="fa-solid fa-crown"></i> Membresía Pro: ${myVideos.length}/${memLimit}`;
-    } else if (isQuotaFull) {
-      quotaBadge.style.background = 'rgba(239,68,68,0.15)';
-      quotaBadge.style.color = '#ef4444';
-      quotaBadge.style.borderColor = 'rgba(239,68,68,0.4)';
-      quotaBadge.innerHTML = `<i class="fa-solid fa-lock"></i> Spots Gratuitos: ${freeQuota}/${freeQuota} (Cupo Lleno)`;
     } else {
       quotaBadge.style.background = 'rgba(0,255,136,0.15)';
       quotaBadge.style.color = '#00ff88';
       quotaBadge.style.borderColor = 'rgba(0,255,136,0.3)';
-      quotaBadge.innerHTML = `<i class="fa-solid fa-gift"></i> Spots Gratuitos: ${freeUsed}/${freeQuota} (Quedan ${freeRem})`;
+      quotaBadge.innerHTML = `<i class="fa-solid fa-infinity"></i> Spots Gratuitos: Ilimitados ($0 COP)`;
     }
   }
 
   if (quotaSubtitle) {
-    if (isQuotaFull) {
-      quotaSubtitle.innerHTML = `<strong style="color:var(--spot-gold);">Has publicado ${freeUsed} de tus ${freeQuota} spots gratuitos.</strong> Publicaciones permanentes con carrusel de hasta 7 fotos a $0 COP.`;
-    } else {
-      quotaSubtitle.textContent = 'Tus SPOTS permanecen activos en la vitrina comercial';
-    }
+    quotaSubtitle.textContent = 'Tus SPOTS permanecen activos en la vitrina comercial (Publicaciones ilimitadas)';
   }
 
   document.getElementById('seller-stat-views').textContent = formatNumber(totalViews);
