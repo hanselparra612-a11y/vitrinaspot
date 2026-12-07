@@ -471,7 +471,12 @@ const PROHIBITED_WORDS = [
   'drogas ilicitas', 'drogas ilícitas', 'perico',
   // Estafas y captación ilegal
   'piramide', 'pirámide', 'dinero facil', 'dinero fácil', 'ganar dinero sin trabajar', 'inversion milagrosa',
-  'inversión milagrosa', 'esquema ponzi', 'clonar tarjetas', 'hackear whatsapp'
+  'inversión milagrosa', 'esquema ponzi', 'clonar tarjetas', 'hackear whatsapp',
+  // Alcohol, bebidas embriagantes, tabaco y vapeadores (Políticas Google Play / AdMob)
+  'cerveza', 'cervezas', 'sixpack', 'six pack', 'licor', 'licores', 'licorera', 'aguardiente',
+  'ron', 'whisky', 'whiskey', 'vodka', 'tequila', 'ginebra', 'brandy', 'vino', 'vinos',
+  'champagne', 'champana', 'champaña', 'smirnoff', 'heineken', 'budweiser', 'club colombia',
+  'cigarrillo', 'cigarrillos', 'tabaco', 'vaper', 'vapers', 'vape', 'vapeador', 'vapeadores', 'nicotina'
 ];
 
 function checkProhibitedText(text) {
@@ -480,9 +485,9 @@ function checkProhibitedText(text) {
     .normalize("NFD").replace(/[\u0300-\u036f]/g, ""); // elimina tildes para búsqueda uniforme
   
   for (const word of PROHIBITED_WORDS) {
-    const normWord = word.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    const regex = new RegExp(`(^|[^a-záéíóú0-9])${normWord}([^a-záéíóú0-9]|$)`, 'i');
-    if (regex.test(normalized) || normalized.includes(normWord)) {
+    const normWord = word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`(^|[^a-z0-9])${normWord}([^a-z0-9]|$)`, 'i');
+    if (regex.test(normalized)) {
       return word;
     }
   }
