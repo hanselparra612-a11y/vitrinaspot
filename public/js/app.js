@@ -6760,7 +6760,7 @@ function setupEventListeners() {
 
     // 🛡️ Filtro preventivo (Alcohol, tabaco, vapers y artículos restringidos por Google Play / AdMob)
     const restrictedRegex = /(^|[^a-z0-9])(cerveza|cervezas|sixpack|six\s*pack|licor|licores|licorera|aguardiente|ron|whisky|whiskey|vodka|tequila|ginebra|brandy|vino|vinos|champagne|champana|smirnoff|heineken|budweiser|club\s*colombia|cigarrillo|cigarrillos|tabaco|vaper|vapers|vape|vapeador|nicotina|porno|pornografia|pistola|armas|cocaina|marihuana)([^a-z0-9]|$)/i;
-    const rawScan = `${titleInput?.value || ''} ${descInput?.value || ''} ${document.getElementById('upload-keywords')?.value || ''}`
+    const rawScan = `${titleInput?.value || ''} ${document.getElementById('upload-desc')?.value || ''} ${document.getElementById('upload-keywords')?.value || ''}`
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
