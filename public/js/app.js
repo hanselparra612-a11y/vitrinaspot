@@ -2025,7 +2025,7 @@ function renderGridFeed() {
     return;
   }
 
-  grid.innerHTML = state.videos.map(video => {
+  grid.innerHTML = state.videos.map((video, idx) => {
     const photos = (Array.isArray(video.photos) && video.photos.length > 0)
       ? video.photos
       : ((Array.isArray(video.detailPhotos) && video.detailPhotos.length > 0)
@@ -2044,7 +2044,7 @@ function renderGridFeed() {
     return `
       <div class="feed-grid-item ${video.hasSpot ? 'has-spot' : ''}" data-id="${video.id}">
         <div class="feed-grid-thumb-wrapper" onclick="switchToImmersiveVideo('${video.id}')">
-          <img src="${photos[0]}" class="feed-grid-thumb" alt="${escapeHtml(video.title)}" loading="lazy" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80';">
+          <img src="${photos[0]}" class="feed-grid-thumb" alt="${escapeHtml(video.title)}" loading="${idx < 4 ? 'eager' : 'lazy'}" decoding="async" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80';">
           ${video.hasSpot ? '<span class="cat-thumb-spot" style="top:8px; left:8px; font-size:0.65rem; padding:3px 8px;"><i class="fa-solid fa-gem text-gold"></i> SPOT</span>' : ''}
           ${photos.length > 1 ? `<span class="feed-grid-photos-count"><i class="fa-solid fa-images"></i> ${photos.length}</span>` : ''}
         </div>
@@ -6272,6 +6272,12 @@ function setupEventListeners() {
       }
     }
 
+    try {
+      const quickUrl = URL.createObjectURL(file);
+      onLoaded(quickUrl);
+      return;
+    } catch (e) {}
+
     const reader = new FileReader();
     reader.onload = (e) => onLoaded(e.target.result);
     reader.readAsDataURL(file);
@@ -6293,10 +6299,10 @@ function setupEventListeners() {
     }
 
     return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
+      const objectUrl = URL.createObjectURL(sourceBlob);
+      const img = new Image();
+      img.onload = () => {
+        try {
           let width = img.width;
           let height = img.height;
           if (width > maxWidth || height > maxHeight) {
@@ -6311,25 +6317,30 @@ function setupEventListeners() {
           ctx.drawImage(img, 0, 0, width, height);
 
           canvas.toBlob((blob) => {
+            URL.revokeObjectURL(objectUrl);
             if (blob && blob.size > 0) {
               resolve(blob);
             } else {
               resolve(file);
             }
           }, 'image/jpeg', quality);
-        };
-        img.onerror = () => resolve(file);
-        img.src = e.target.result;
+        } catch (err) {
+          URL.revokeObjectURL(objectUrl);
+          resolve(file);
+        }
       };
-      reader.onerror = () => resolve(file);
-      reader.readAsDataURL(sourceBlob);
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      };
+      img.src = objectUrl;
     });
   }
 
   async function prepareCompressedFormData(form) {
     const formData = new FormData(form);
     const photoFields = ['coverPhoto', 'photo1', 'photo2', 'photo3', 'photo4', 'photo5', 'photo6', 'photo7'];
-    for (const fName of photoFields) {
+    await Promise.all(photoFields.map(async (fName) => {
       const file = formData.get(fName);
       if (file && file instanceof File && file.size > 0) {
         try {
@@ -6339,7 +6350,7 @@ function setupEventListeners() {
           console.warn(`No se pudo comprimir ${fName}:`, err);
         }
       }
-    }
+    }));
     return formData;
   }
 
@@ -6905,6 +6916,10 @@ function setupEventListeners() {
           }
           if (resp.video && resp.video.id) {
             createdVideoId = resp.video.id;
+            if (Array.isArray(state.videos) && !state.videos.some(v => v.id === resp.video.id)) {
+              state.videos.unshift(resp.video);
+              if (typeof renderGridFeed === 'function') renderGridFeed();
+            }
           }
         } catch (e) {}
 
@@ -6925,8 +6940,7 @@ function setupEventListeners() {
         selectUploadCategory('Comida & Domicilios', '🍔');
         updatePlanSelection('photos_5');
         refreshUploadMembershipUI();
-        await loadStores();
-        await loadVideos();
+        Promise.all([loadStores(), loadVideos()]).catch(() => {});
 
         // 🎉 ABRIR MODAL DE ÉXITO Y BUCLE VIRAL (MOMENTO DE GRATIFICACIÓN)
         openUploadSuccessModal(createdVideoId);
@@ -6960,7 +6974,7 @@ function setupEventListeners() {
       submitBtn.disabled = false;
       updatePlanSelection(selectedPlan);
       progCard.style.display = 'none';
-      alert('⚠️ Hubo un error de conexión al enviar el video. Te recomendamos conectarte a tu Wi-Fi e ingresar por http://192.168.1.10:4000 para subir sin límites.');
+      alert('⚠️ Hubo un error de conexión al enviar la publicación. Verifica tu internet e inténtalo de nuevo.');
     };
 
     xhr.send(formData);

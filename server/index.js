@@ -607,14 +607,11 @@ app.post('/api/videos', upload.fields([
   { name: 'video', maxCount: 1 }
 ]), async (req, res) => {
   try {
-    const detailPhotos = [];
     const photoFields = ['coverPhoto', 'photo1', 'photo2', 'photo3', 'photo4', 'photo5', 'photo6', 'photo7'];
-    for (const fName of photoFields) {
-      if (req.files && req.files[fName] && req.files[fName].length > 0) {
-        const fileObj = req.files[fName][0];
-        detailPhotos.push(await persistUploadedImage(fileObj.path));
-      }
-    }
+    const filesToUpload = photoFields
+      .filter(fName => req.files && req.files[fName] && req.files[fName].length > 0)
+      .map(fName => req.files[fName][0].path);
+    const detailPhotos = await Promise.all(filesToUpload.map(p => persistUploadedImage(p)));
 
     const videoFile = (req.files && req.files.video && req.files.video.length > 0) ? req.files.video[0] : null;
 
