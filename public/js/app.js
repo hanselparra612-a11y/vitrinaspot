@@ -1650,18 +1650,18 @@ function appendInfiniteDiscoveryBatch() {
     if ((newIdx + 1) % feedFreq === 0) {
       adMobCardHTML = `
         <article class="reel-player-card reel-admob-card" id="card-admob-${newIdx}" data-id="admob-${newIdx}" data-index="admob-${newIdx}">
-          <div class="admob-card-badge"><i class="fa-solid fa-bullhorn text-gold"></i> Publicidad Patrocinada</div>
+          <div class="admob-card-badge"><i class="fa-solid fa-sparkles text-gold"></i> Destacado · Spot Vitrina</div>
           <div class="admob-card-viewport">
             <div class="admob-card-inner">
               <div class="admob-icon-circle"><i class="fa-solid fa-store text-gold"></i></div>
-              <h3>Espacio Publicitario Google AdMob</h3>
-              <p>Promociones y anuncios personalizados para Colombia vía Google AdMob.</p>
-              <div class="admob-pill-tag"><i class="fa-brands fa-google"></i> Google AdMob Ready</div>
+              <h3>Impulsa tu Negocio en Spot Vitrina</h3>
+              <p>Publica tus productos, servicios o acarreos gratis y recibe pedidos directo a tu WhatsApp.</p>
+              <div class="admob-pill-tag"><i class="fa-solid fa-bolt"></i> Comercio Local · \$0 Comisiones</div>
             </div>
           </div>
           <div class="reel-bottom-sheet">
             <div class="safety-legal-text">
-              <i class="fa-brands fa-google text-gold"></i> Anuncios gestionados automáticamente por la red de Google AdMob.
+              <i class="fa-solid fa-store text-gold"></i> Espacio promocional interno de Spot Play & Spot Vitrina.
             </div>
           </div>
         </article>
@@ -1915,18 +1915,18 @@ function renderContinuousFeed() {
     if ((idx + 1) % feedFreq === 0 && idx < state.videos.length - 1) {
       adMobCardHTML = `
         <article class="reel-player-card reel-admob-card" id="card-admob-${idx}" data-id="admob-${idx}" data-index="admob-${idx}">
-          <div class="admob-card-badge"><i class="fa-solid fa-bullhorn text-gold"></i> Publicidad Patrocinada</div>
+          <div class="admob-card-badge"><i class="fa-solid fa-sparkles text-gold"></i> Destacado · Spot Vitrina</div>
           <div class="admob-card-viewport">
             <div class="admob-card-inner">
               <div class="admob-icon-circle"><i class="fa-solid fa-store text-gold"></i></div>
-              <h3>Espacio Publicitario Google AdMob</h3>
-              <p>Promociones y anuncios personalizados para Colombia vía Google AdMob.</p>
-              <div class="admob-pill-tag"><i class="fa-brands fa-google"></i> Google AdMob Ready</div>
+              <h3>Impulsa tu Negocio en Spot Vitrina</h3>
+              <p>Publica tus productos, servicios o acarreos gratis y recibe pedidos directo a tu WhatsApp.</p>
+              <div class="admob-pill-tag"><i class="fa-solid fa-bolt"></i> Comercio Local · \$0 Comisiones</div>
             </div>
           </div>
           <div class="reel-bottom-sheet">
             <div class="safety-legal-text">
-              <i class="fa-brands fa-google text-gold"></i> Anuncios gestionados automáticamente por la red de Google AdMob.
+              <i class="fa-solid fa-store text-gold"></i> Espacio promocional interno de Spot Play & Spot Vitrina.
             </div>
           </div>
         </article>
@@ -10125,7 +10125,7 @@ function openVitrinaRewardedAdUnlockModal(info, onUnlockedCallback) {
         </div>
         <div style="padding:16px 12px;border-radius:16px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);margin-bottom:14px;">
           <div style="font-size:1.7rem;color:#ffb800;margin-bottom:6px;"><i class="fa-solid fa-store"></i></div>
-          <h4 style="margin:0 0 4px 0;font-size:0.9rem;font-weight:800;color:#fff;">Google AdMob • Ecosistema Spot Play</h4>
+          <h4 style="margin:0 0 4px 0;font-size:0.9rem;font-weight:800;color:#fff;">Destacado · Ecosistema Spot Play</h4>
           <p style="margin:0;font-size:0.75rem;color:#94a3b8;line-height:1.4;">Impulsa tus productos conectando videos del Feed directamente con tu tienda oficial.</p>
         </div>
         <div style="width:100%;height:8px;border-radius:99px;background:#1e293b;overflow:hidden;margin-bottom:10px;">
