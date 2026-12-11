@@ -1655,7 +1655,7 @@ function appendInfiniteDiscoveryBatch() {
             <div class="admob-card-inner">
               <div class="admob-icon-circle"><i class="fa-solid fa-store text-gold"></i></div>
               <h3>Impulsa tu Negocio en Spot Vitrina</h3>
-              <p>Publica gratis tus productos, servicios o acarreos y recibe pedidos directo a tu WhatsApp.</p>
+              <p>Publica gratis tus productos, servicios o clasificados y conecta directo por WhatsApp.</p>
               <div class="admob-pill-tag"><i class="fa-solid fa-bolt"></i> Comercio Local · \$0 Comisiones</div>
             </div>
           </div>
@@ -1920,7 +1920,7 @@ function renderContinuousFeed() {
             <div class="admob-card-inner">
               <div class="admob-icon-circle"><i class="fa-solid fa-store text-gold"></i></div>
               <h3>Impulsa tu Negocio en Spot Vitrina</h3>
-              <p>Publica gratis tus productos, servicios o acarreos y recibe pedidos directo a tu WhatsApp.</p>
+              <p>Publica gratis tus productos, servicios o clasificados y conecta directo por WhatsApp.</p>
               <div class="admob-pill-tag"><i class="fa-solid fa-bolt"></i> Comercio Local · \$0 Comisiones</div>
             </div>
           </div>
