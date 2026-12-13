@@ -1650,14 +1650,9 @@ function appendInfiniteDiscoveryBatch() {
     if ((newIdx + 1) % feedFreq === 0) {
       adMobCardHTML = `
         <article class="reel-player-card reel-admob-card" id="card-admob-${newIdx}" data-id="admob-${newIdx}" data-index="admob-${newIdx}">
-          <div class="admob-card-badge"><i class="fa-solid fa-sparkles text-gold"></i> Destacado · Spot Vitrina</div>
-          <div class="admob-card-viewport">
-            <div class="admob-card-inner">
-              <div class="admob-icon-circle"><i class="fa-solid fa-store text-gold"></i></div>
-              <h3>Impulsa tu Negocio en Spot Vitrina</h3>
-              <p>Publica gratis tus productos, servicios o clasificados y conecta directo por WhatsApp.</p>
-              <div class="admob-pill-tag"><i class="fa-solid fa-bolt"></i> Comercio Local · \$0 Comisiones</div>
-            </div>
+          <div class="admob-card-badge"><i class="fa-solid fa-sparkles text-gold"></i> Spot Play Oficial</div>
+          <div class="admob-card-viewport" style="padding:0;background:#080a0f;display:flex;align-items:center;justify-content:center;width:100%;height:100%;">
+            <img src="https://www.spotplayapp.com/qr/banner_vertical_spotplay_qr.png" alt="Spot Play y Spot Vitrina" style="width:100%;height:100%;object-fit:contain;display:block;" loading="lazy" />
           </div>
           <div class="reel-bottom-sheet">
             <div class="safety-legal-text">
@@ -1915,14 +1910,9 @@ function renderContinuousFeed() {
     if ((idx + 1) % feedFreq === 0 && idx < state.videos.length - 1) {
       adMobCardHTML = `
         <article class="reel-player-card reel-admob-card" id="card-admob-${idx}" data-id="admob-${idx}" data-index="admob-${idx}">
-          <div class="admob-card-badge"><i class="fa-solid fa-sparkles text-gold"></i> Destacado · Spot Vitrina</div>
-          <div class="admob-card-viewport">
-            <div class="admob-card-inner">
-              <div class="admob-icon-circle"><i class="fa-solid fa-store text-gold"></i></div>
-              <h3>Impulsa tu Negocio en Spot Vitrina</h3>
-              <p>Publica gratis tus productos, servicios o clasificados y conecta directo por WhatsApp.</p>
-              <div class="admob-pill-tag"><i class="fa-solid fa-bolt"></i> Comercio Local · \$0 Comisiones</div>
-            </div>
+          <div class="admob-card-badge"><i class="fa-solid fa-sparkles text-gold"></i> Spot Play Oficial</div>
+          <div class="admob-card-viewport" style="padding:0;background:#080a0f;display:flex;align-items:center;justify-content:center;width:100%;height:100%;">
+            <img src="https://www.spotplayapp.com/qr/banner_vertical_spotplay_qr.png" alt="Spot Play y Spot Vitrina" style="width:100%;height:100%;object-fit:contain;display:block;" loading="lazy" />
           </div>
           <div class="reel-bottom-sheet">
             <div class="safety-legal-text">
