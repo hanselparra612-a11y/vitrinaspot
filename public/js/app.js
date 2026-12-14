@@ -645,6 +645,19 @@ window.addEventListener('message', async (event) => {
     resolveAndOpenCreatorStore(event.data);
     return;
   }
+  if (event.data && event.data.type === 'SPOTPLAY_SHOW_FEED') {
+    state._openedFromSpotPlayVideo = false;
+    state._pendingCreatorStoreTarget = null;
+    const backBtn = document.getElementById('btn-back-from-catalog');
+    const span = backBtn?.querySelector('span');
+    if (span) span.textContent = 'Volver al Feed';
+    if (state.currentStoreFilter && typeof clearStoreFilter === 'function') {
+      clearStoreFilter();
+    } else if (typeof showView === 'function') {
+      showView('feed-view');
+    }
+    return;
+  }
   if (event.data && event.data.type === 'SPOTPLAY_OPEN_ADMIN') {
     openAdminPortal();
     return;
