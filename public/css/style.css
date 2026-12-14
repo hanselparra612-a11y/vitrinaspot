@@ -11468,3 +11468,29 @@ body.dark-theme {
   box-shadow: 0 4px 25px rgba(0, 0, 0, 0.6), 0 0 25px rgba(255, 184, 0, 0.08) !important;
 }
 
+@keyframes promoPhoneFloatA {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes promoPhoneFloatB {
+  0%, 100% { transform: translateY(4px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes promoGirlKenBurns {
+  0%, 100% { transform: scale(1) translate3d(0, 0, 0); }
+  35% { transform: scale(1.09) translate3d(-1.5%, -2%, 0); }
+  70% { transform: scale(1.05) translate3d(1.5%, -1%, 0); }
+}
+
+@keyframes promoPlayPulse {
+  0%, 100% { transform: scale(1); opacity: 0.95; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+
+.promo-phone-float-a { animation: promoPhoneFloatA 4.2s ease-in-out infinite; }
+.promo-phone-float-b { animation: promoPhoneFloatB 4.8s ease-in-out infinite; }
+.promo-girl-kenburns { animation: promoGirlKenBurns 7.5s ease-in-out infinite; transform-origin: center 35%; }
+.promo-play-pulse { animation: promoPlayPulse 2.2s ease-in-out infinite; }
+

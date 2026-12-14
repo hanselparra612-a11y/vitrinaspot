@@ -1619,6 +1619,63 @@ function buildSingleProductCardHTML(video, idx) {
   `;
 }
 
+function buildSpotPlayPromoCardHTML(cardIndex) {
+  return `
+    <article class="reel-player-card reel-admob-card" id="card-admob-${cardIndex}" data-id="admob-${cardIndex}" data-index="admob-${cardIndex}">
+      <div class="admob-card-badge"><i class="fa-solid fa-sparkles text-gold"></i> Spot Play Oficial</div>
+      <div class="admob-card-viewport" style="padding:14px 14px 86px;background:radial-gradient(circle at 20% 15%, rgba(255,184,0,0.14), transparent 45%), radial-gradient(circle at 85% 55%, rgba(56,189,248,0.12), transparent 45%), #080a0f;display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:100%;height:100%;box-sizing:border-box;overflow:hidden;">
+        <div style="width:100%;max-width:360px;flex:1;min-height:0;border-radius:22px;border:1.5px solid rgba(255,184,0,0.42);background:linear-gradient(180deg,rgba(16,21,33,0.96),rgba(8,10,15,0.96));padding:12px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 14px 36px rgba(0,0,0,0.7);overflow:hidden;">
+          <div style="display:flex;align-items:center;justify-content:center;gap:10px;">
+            <img src="/promo/spotplay-icon.png" alt="Spot Play" style="width:38px;height:38px;border-radius:10px;border:1px solid rgba(255,184,0,0.45);flex-shrink:0;" />
+            <div style="text-align:left;line-height:1.1;">
+              <div style="font-size:1.15rem;font-weight:900;color:#fff;letter-spacing:-0.02em;">SPOT <span style="color:#ffb800;">PLAY</span></div>
+              <div style="font-size:0.68rem;font-weight:800;color:#e4e4e7;">&amp; SPOT VITRINA</div>
+            </div>
+          </div>
+          <div style="font-size:0.68rem;color:#d4d4d8;text-align:center;margin-top:2px;">Videos Cortos, Talento y Catálogo Comercial</div>
+
+          <div style="display:flex;align-items:center;justify-content:center;gap:12px;flex:1;min-height:0;margin:8px 0;">
+            <div class="promo-phone-float-a" style="display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;max-height:235px;">
+              <div style="position:relative;height:100%;aspect-ratio:9/18.5;border-radius:18px;padding:3px;background:linear-gradient(180deg,#ffb800,#b45309);box-shadow:0 0 20px rgba(255,184,0,0.28);">
+                <div style="position:relative;width:100%;height:100%;border-radius:15px;overflow:hidden;background:#000;">
+                  <img src="/promo/feed_yellow_girl_clean.png" alt="Spot Play Feed" class="promo-girl-kenburns" style="width:100%;height:100%;object-fit:cover;display:block;" loading="lazy" />
+                  <div class="promo-play-pulse" style="position:absolute;top:7px;right:7px;width:22px;height:22px;border-radius:999px;background:#ffb800;color:#000;display:flex;align-items:center;justify-content:center;font-size:9px;box-shadow:0 3px 10px rgba(0,0,0,0.5);">
+                    <i class="fa-solid fa-play" style="margin-left:1px;"></i>
+                  </div>
+                </div>
+              </div>
+              <span style="font-size:0.62rem;font-weight:800;color:#fcd34d;">Spot Play Feed</span>
+            </div>
+
+            <div class="promo-phone-float-b" style="display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;max-height:225px;margin-top:10px;">
+              <div style="position:relative;height:100%;aspect-ratio:9/18.5;border-radius:18px;padding:3px;background:linear-gradient(180deg,#38bdf8,#0369a1);box-shadow:0 0 20px rgba(56,189,248,0.24);">
+                <div style="position:relative;width:100%;height:100%;border-radius:15px;overflow:hidden;background:#0c111b;">
+                  <img src="/promo/vitrina_spot_origen_alto_clean.png" alt="Spot Vitrina" style="width:100%;height:100%;object-fit:cover;display:block;" loading="lazy" />
+                </div>
+              </div>
+              <span style="font-size:0.62rem;font-weight:800;color:#7dd3fc;">Spot Vitrina</span>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:5px;">
+            <div style="padding:6px 10px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,184,0,0.35);font-size:0.66rem;font-weight:700;color:#fcd34d;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Spot Play Feed — Videos cortos y creadores</div>
+            <div style="padding:6px 10px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(56,189,248,0.35);font-size:0.66rem;font-weight:700;color:#7dd3fc;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Spot Vitrina — Catálogo de tiendas locales</div>
+            <div style="padding:6px 10px;border-radius:10px;background:rgba(16,185,129,0.1);border:1px solid rgba(52,211,153,0.4);font-size:0.66rem;font-weight:700;color:#6ee7b7;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><i class="fa-brands fa-whatsapp"></i> Chat WhatsApp — Contacto directo $0 comisión</div>
+          </div>
+        </div>
+        <button type="button" onclick="if (window.parent && window.parent !== window) { window.parent.postMessage({ type: 'SPOTPLAY_NAVIGATE', tab: 'feed' }, '*'); } else { window.open('https://www.spotplayapp.com/', '_blank', 'noopener'); }" style="margin-top:8px;width:100%;max-width:300px;padding:10px 16px;border-radius:14px;border:none;background:linear-gradient(90deg,#ffb800,#ff9800);color:#000;font-weight:900;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.04em;cursor:pointer;box-shadow:0 6px 18px rgba(255,184,0,0.35);display:flex;align-items:center;justify-content:center;gap:6px;">
+          <i class="fa-solid fa-play"></i> Ver Reels en Spot Play
+        </button>
+      </div>
+      <div class="reel-bottom-sheet">
+        <div class="safety-legal-text">
+          <i class="fa-solid fa-store text-gold"></i> Espacio promocional interno de Spot Play &amp; Spot Vitrina.
+        </div>
+      </div>
+    </article>
+  `;
+}
+
 function appendInfiniteDiscoveryBatch() {
   if (state._isAppendingInfiniteBatch) return;
   if (!Array.isArray(state.videos) || state.videos.length === 0) return;
@@ -1661,19 +1718,7 @@ function appendInfiniteDiscoveryBatch() {
     const cardHTML = buildSingleProductCardHTML(video, newIdx);
     let adMobCardHTML = '';
     if ((newIdx + 1) % feedFreq === 0) {
-      adMobCardHTML = `
-        <article class="reel-player-card reel-admob-card" id="card-admob-${newIdx}" data-id="admob-${newIdx}" data-index="admob-${newIdx}">
-          <div class="admob-card-badge"><i class="fa-solid fa-sparkles text-gold"></i> Spot Play Oficial</div>
-          <div class="admob-card-viewport" style="padding:0;background:#080a0f;display:flex;align-items:center;justify-content:center;width:100%;height:100%;">
-            <img src="https://www.spotplayapp.com/qr/banner_vertical_spotplay_qr.png" alt="Spot Play y Spot Vitrina" style="width:100%;height:100%;object-fit:contain;display:block;" loading="lazy" />
-          </div>
-          <div class="reel-bottom-sheet">
-            <div class="safety-legal-text">
-              <i class="fa-solid fa-store text-gold"></i> Espacio promocional interno de Spot Play & Spot Vitrina.
-            </div>
-          </div>
-        </article>
-      `;
+      adMobCardHTML = buildSpotPlayPromoCardHTML(newIdx);
     }
     batchHTML += (cardHTML + adMobCardHTML);
   });
@@ -1921,19 +1966,7 @@ function renderContinuousFeed() {
     const cardHTML = buildSingleProductCardHTML(video, idx);
     let adMobCardHTML = '';
     if ((idx + 1) % feedFreq === 0 && idx < state.videos.length - 1) {
-      adMobCardHTML = `
-        <article class="reel-player-card reel-admob-card" id="card-admob-${idx}" data-id="admob-${idx}" data-index="admob-${idx}">
-          <div class="admob-card-badge"><i class="fa-solid fa-sparkles text-gold"></i> Spot Play Oficial</div>
-          <div class="admob-card-viewport" style="padding:0;background:#080a0f;display:flex;align-items:center;justify-content:center;width:100%;height:100%;">
-            <img src="https://www.spotplayapp.com/qr/banner_vertical_spotplay_qr.png" alt="Spot Play y Spot Vitrina" style="width:100%;height:100%;object-fit:contain;display:block;" loading="lazy" />
-          </div>
-          <div class="reel-bottom-sheet">
-            <div class="safety-legal-text">
-              <i class="fa-solid fa-store text-gold"></i> Espacio promocional interno de Spot Play & Spot Vitrina.
-            </div>
-          </div>
-        </article>
-      `;
+      adMobCardHTML = buildSpotPlayPromoCardHTML(idx);
     }
     return cardHTML + adMobCardHTML;
   }).join('');
