@@ -608,7 +608,7 @@ async function resolveAndOpenCreatorStore(target) {
   if (matched && typeof openStoreCatalog === 'function') {
     state._pendingCreatorStoreTarget = null;
     state._openedFromSpotPlayVideo = Boolean(target.fromVideo);
-    openStoreCatalog(matched.id);
+    await openStoreCatalog(matched.id);
     const backBtn = document.getElementById('btn-back-from-catalog');
     if (backBtn) {
       const span = backBtn.querySelector('span');
@@ -616,10 +616,20 @@ async function resolveAndOpenCreatorStore(target) {
         span.textContent = target.fromVideo ? 'Volver al Video en Spot Play' : 'Volver al Feed';
       }
     }
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'SPOTPLAY_STORE_READY', storeId: matched.id }, '*');
+      }
+    } catch (e) {}
     return true;
   }
   state._pendingCreatorStoreTarget = null;
   if (typeof showView === 'function') showView('feed-view');
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'SPOTPLAY_STORE_READY', storeId: null }, '*');
+    }
+  } catch (e) {}
   if (typeof showToast === 'function') {
     showToast('ℹ️ Este creador aún no tiene una tienda activa en Spot Vitrina.');
   }
@@ -636,6 +646,11 @@ window.addEventListener('message', async (event) => {
         state.videos.unshift(targetVideo);
         showView('feed-view');
         renderContinuousFeed();
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'SPOTPLAY_STORE_READY', spotId: sId }, '*');
+          }
+        } catch (e) {}
         setTimeout(() => {
           document.getElementById(`card-${sId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 300);
